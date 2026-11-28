@@ -138,8 +138,13 @@ echo "--------------------------------"
 echo "Create Nginx ssl certificate"
 echo "--------------------------------"
 cd $root_path
-mkdir /etc/nginx/ssl
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt
+mkdir -p /etc/nginx/ssl
+# -batch + -subj so this is non-interactive: a bare `openssl req` prompts for the
+# DN and, when run unattended (no tty), fails to write a matching key/cert pair,
+# which leaves nginx unable to load SSL ("key values mismatch").
+openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
+    -keyout /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt \
+    -subj "/C=US/ST=NA/L=NA/O=FruityWiFi/CN=localhost" -batch
 
 # REMOVE DEFAULT SITE
 rm /etc/nginx/sites-enabled/default
@@ -256,6 +261,12 @@ echo
 cp -a FruityWiFi /usr/share/fruitywifi
 #mkdir $fruitywifi_log_path
 ln -s $fruitywifi_log_path /usr/share/fruitywifi/www/logs
+
+# The web app runs as the fruitywifi service user, so it must own its tree --
+# otherwise it can read but not write (enabling module symlinks, logs). cp -a
+# above preserves whatever owned the source checkout (e.g. the cloning user),
+# so set ownership explicitly here.
+chown -R fruitywifi:fruitywifi /usr/share/fruitywifi
 
 echo
 
