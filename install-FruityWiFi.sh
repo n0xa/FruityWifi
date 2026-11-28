@@ -204,6 +204,30 @@ echo "[logs setup completed]"
 echo
 
 echo "--------------------------------"
+echo "Module toolchain"
+echo "--------------------------------"
+# Modules ship vendored under www/modules-available/ and are enabled from the
+# web UI with a symlink (no per-module download at enable time). We install the
+# underlying tools up front so enabling a module Just Works, offline, in the
+# field. This pulls the common Kali wireless/MITM/recon toolkit.
+#
+# NOTE: close to 2 GB of packages are pulled here, dominated by
+# metasploit-framework and beef-xss. Several of these packages live in the Kali
+# repositories; on a plain Debian host the ones that are missing are skipped
+# (the install is non-fatal) and those modules simply won't have their backend.
+cd $root_path
+
+# Light, widely-available backends (Debian + Kali).
+apt-get -y install nmap ngrep tcpdump dsniff tor squid openvpn autossh sshuttle macchanger net-tools wireless-tools iw wpasupplicant || true
+
+# Kali-centric offensive toolkit (large; metasploit-framework + beef-xss ~2 GB).
+apt-get -y install bettercap mdk3 kismet responder ettercap-text-only sslstrip mitmproxy || true
+apt-get -y install metasploit-framework beef-xss || true
+
+echo "[module toolchain install attempted]"
+echo
+
+echo "--------------------------------"
 echo "Setup Sudo"
 echo "--------------------------------"
 cd $root_path

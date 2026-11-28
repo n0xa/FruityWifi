@@ -1,4 +1,4 @@
-<?php 
+<?php
 /*
     Copyright (C) 2013-2014 xtr4nge [_AT_] gmail.com
 
@@ -14,7 +14,7 @@
 
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/ 
+*/
 ?>
 <?php
 
@@ -22,93 +22,85 @@ include "../login_check.php";
 include "../config/config.php";
 include "../functions.php";
 
-//$bin_danger = "/usr/share/fruitywifi/bin/danger"; //DEPRECATED
+/*
+ * Modules are now vendored into the repository under www/modules-available/
+ * and activated with a symlink into www/modules/ (the "enabled" set that the
+ * rest of the app reads and serves), mirroring Debian's sites-available /
+ * sites-enabled layout. No network fetch happens here any more: enabling a
+ * module is a local, offline symlink operation and the status returned below
+ * reflects what actually happened on disk (closes the old unconditional
+ * "mod-installed" success bug).
+ */
 
-// Checking POST & GET variables...
+$modules_available = "/usr/share/fruitywifi/www/modules-available";
+$modules_enabled   = "/usr/share/fruitywifi/www/modules";
+
+$output = array();
+
+// Checking GET variables...
 if ($regex == 1) {
     regex_standard($_GET["action"] ?? "", "../msg.php", $regex_extra);
     regex_standard($_GET["module"] ?? "", "../msg.php", $regex_extra);
-    regex_standard($_GET["version"] ?? "", "../msg.php", $regex_extra);
 }
 
 $action = $_GET["action"] ?? "";
 $module = $_GET["module"] ?? "";
-$version = $_GET["version"] ?? "";
 
-if (!isset($action) or $action == "") {
-    header('Location: ../page_modules.php');
-    exit;
-}
-
-if (!isset($module) or $module == "") {
-    header('Location: ../page_modules.php');
-    exit;
-}
-
-if ($action == "install") {
-    $exec = "git clone https://github.com/xtr4nge/module_$module.git /usr/share/fruitywifi/www/modules/$module";
-    //exec("$bin_danger \"" . $exec . "\"" ); //DEPRECATED
-    //exec_fruitywifi($exec);
-
-    $exec = "wget https://github.com/xtr4nge/module_$module/archive/v$version.zip -O /usr/share/fruitywifi/www/modules/module_$module-$version.zip";
-    exec_fruitywifi($exec);
-    $exec = "unzip /usr/share/fruitywifi/www/modules/module_$module-$version.zip -d /usr/share/fruitywifi/www/modules/";
-    exec_fruitywifi($exec);
-    $exec = "rm /usr/share/fruitywifi/www/modules/module_$module-$version.zip";
-    exec_fruitywifi($exec);
-    $exec = "mv /usr/share/fruitywifi/www/modules/module_$module-$version /usr/share/fruitywifi/www/modules/$module";
-    exec_fruitywifi($exec);
-    
-    $output[0] = "mod-installed";
+// The module name becomes a filesystem path below, so constrain it to a plain
+// slug and require that it actually exists in the vendored catalogue.
+if ($module === "" || !preg_match('/^[a-z0-9_]+$/i', $module)) {
+    $output[0] = "invalid-module";
     echo json_encode($output);
     exit;
 }
 
-if ($action == "remove") {
-    $exec = "apt-get -y remove fruitywifi-module-$module";
-    exec_fruitywifi($exec);
-    
-    $exec = "rm -R /usr/share/fruitywifi/www/modules/$module";
-    //exec("$bin_danger \"" . $exec . "\"" ); //DEPRECATED
-    exec_fruitywifi($exec);
-    
-    $output[0] = "removed";
+if (!is_dir("$modules_available/$module")) {
+    $output[0] = "unknown-module";
     echo json_encode($output);
     exit;
 }
 
-if ($action == "install-deb") {
-    $exec = "apt-get -y install fruitywifi-module-$module";
-    exec_fruitywifi($exec);
-    
-    $output[0] = "deb-mod-installed";
+$target = "$modules_enabled/$module";
+
+// "install" is kept as an alias for "enable" so older links keep working.
+if ($action == "enable" || $action == "install") {
+
+    if (is_link($target) || file_exists($target)) {
+        $output[0] = "already-enabled";
+    } else {
+        // Relative link so the enabled set survives the tree being relocated.
+        $exec = "ln -s ../modules-available/$module $modules_enabled/$module";
+        exec_fruitywifi($exec);
+        clearstatcache();
+        $output[0] = is_link($target) ? "mod-enabled" : "enable-failed";
+    }
+
     echo json_encode($output);
     exit;
 }
 
-if ($action == "remove-deb") {
-    $exec = "apt-get -y remove fruitywifi-module-$module";
-    exec_fruitywifi($exec);
-    
-    $exec = "rm -R /usr/share/fruitywifi/www/modules/$module";
-    exec_fruitywifi($exec);
-    
-    $output[0] = "remove-deb";
+// "remove" is kept as an alias for "disable". Disabling only drops the symlink;
+// the vendored module stays in modules-available/ ready to be re-enabled.
+if ($action == "disable" || $action == "remove") {
+
+    if (is_link($target)) {
+        $exec = "rm -f $modules_enabled/$module";
+        exec_fruitywifi($exec);
+        clearstatcache();
+        $output[0] = is_link($target) ? "disable-failed" : "mod-disabled";
+    } else if (is_dir($target)) {
+        // A real directory here (not a symlink) is a legacy fetch-installed
+        // module. Leave it in place rather than deleting user data.
+        $output[0] = "not-a-symlink";
+    } else {
+        $output[0] = "already-disabled";
+    }
+
     echo json_encode($output);
     exit;
 }
 
-if (isset($_GET["show"])) {
-    header('Location: ../page_modules.php?show');
-    exit;
-} else {
-    header('Location: ../page_modules.php');
-}
-
-if (isset($_GET["show-deb"])) {
-    header('Location: ../page_modules.php?show-deb');
-} else {
-    header('Location: ../page_modules.php');
-}
-
+$output[0] = "unknown-action";
+echo json_encode($output);
+exit;
 ?>

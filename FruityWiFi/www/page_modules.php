@@ -1,4 +1,4 @@
-<?php 
+<?php
 /*
 	Copyright (C) 2013-2015 xtr4nge [_AT_] gmail.com
 
@@ -14,7 +14,7 @@
 
 	You should have received a copy of the GNU General Public License
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
-*/ 
+*/
 ?>
 <?php include "header.php"; ?>
 <!DOCTYPE HTML>
@@ -32,16 +32,14 @@
 <script>
 function openDialog(action, module, version) {
   $(function() {
-    if (action == "install-deb") {
-        msg = "Installing";
-    } else if (action == "install") {
-        msg = "Downloading";
+    if (action == "enable") {
+        msg = "Enabling";
     } else {
-        msg = "Removing";
+        msg = "Disabling";
     }
     dialog.style.visibility = "visible";
     $('#dialog').html("<br>" + msg + " " + module + " module <br>" + "<img src='img/loader-wide.gif'>");
-    
+
     $( "#dialog" ).dialog({
         modal: true
         });
@@ -56,23 +54,17 @@ function openDialog(action, module, version) {
 <div id="data" title="Basic dialog" style="visibility: hidden"></div>
 <script>
 function getData(action, module, version) {
-    //var refInterval = setInterval(function() {
-        $.ajax({
-            type: 'GET',
-            url: 'scripts/modules_action.php',
-            data: 'action='+action+'&module='+module+'&version='+version,
-            dataType: 'json',
-            success: function (data) {
-                console.log(data);
-                $('#data').html('');
-                $.each(data, function (index, value) {
-                    //$("#data").append( value ).append("<br>");
-                    //location.reload();
-                    location.href = location.href;
-                });
-            }
-        });
-    //},4000);
+    $.ajax({
+        type: 'GET',
+        url: 'scripts/modules_action.php',
+        data: 'action='+action+'&module='+module+'&version='+version,
+        dataType: 'json',
+        success: function (data) {
+            console.log(data);
+            $('#data').html('');
+            location.href = location.href;
+        }
+    });
 }
 </script>
 
@@ -82,157 +74,77 @@ function getData(action, module, version) {
 
 include "functions.php";
 
-// ------------- External Modules --------------
-// Defaults so the "Available Modules" block below is safe even when no
-// modules are installed and no remote catalog is fetched (PHP 8 fatals on
-// count(null) / accessing members of null).
-$mod_installed = array();
-$xml = null;
-$outdeb = array();
+/*
+ * Modules ship vendored in www/modules-available/ and are activated by a
+ * symlink in www/modules/ (the "enabled" set). This page lists the local
+ * catalogue and lets you enable/disable each one; nothing is fetched over the
+ * network. mod_name / mod_version are read out of each _info_.php by regex so
+ * we don't execute 43 modules' bootstrap code (and clobber globals) just to
+ * render a list.
+ */
 
-exec("find ./modules -name '_info_.php' | sort",$output);
-//print count($output);
-if (count($output) > 0) {
+$modules_available = "/usr/share/fruitywifi/www/modules-available";
+$modules_enabled   = "/usr/share/fruitywifi/www/modules";
+
+function module_meta($info_file) {
+	$meta = array("name" => "", "version" => "");
+	$src = is_readable($info_file) ? file_get_contents($info_file) : "";
+	if (preg_match('/\$mod_name\s*=\s*"([^"]*)"/', $src, $m))    $meta["name"] = $m[1];
+	if (preg_match('/\$mod_version\s*=\s*"([^"]*)"/', $src, $m)) $meta["version"] = $m[1];
+	return $meta;
+}
+
+$modules = array();
+if (is_dir($modules_available)) {
+	foreach (glob("$modules_available/*", GLOB_ONLYDIR) as $dir) {
+		$slug = basename($dir);
+		$meta = module_meta("$dir/_info_.php");
+		if ($meta["name"] === "") $meta["name"] = $slug;
+		$modules[$slug] = $meta;
+	}
+	ksort($modules);
+}
+
+$enabled_count = 0;
+foreach ($modules as $slug => $meta) {
+	if (is_link("$modules_enabled/$slug")) $enabled_count++;
+}
 ?>
-<div class="rounded-top" align="center"> Installed Modules </div>
+
+<div class="rounded-top" align="center"> Modules (<?=$enabled_count?> enabled / <?=count($modules)?> available) </div>
 <div class="rounded-bottom">
     <table border=0 width='100%' cellspacing=0 cellpadding=0>
     <?php
-    //exec("find ./modules -name '_info_.php'",$output);
-    //print_r($output[0]);
+    foreach ($modules as $slug => $meta) {
+        $enabled = is_link("$modules_enabled/$slug");
+        $name    = htmlspecialchars($meta["name"]);
+        $version = htmlspecialchars($meta["version"]);
 
-    for ($i=0; $i < count($output); $i++) {
-        include $output[$i];
-        $module_path = str_replace("_info_.php","",$output[$i]);
+        echo "<div style='height:22px;'>";
+        echo "<div style='display:inline-block; width:90px; text-align:right;'>$name</div>";
+        echo "<div style='display:inline-block; width:40px; text-align:left; padding-left:10px;'>$version</div>";
+        echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
 
-		echo "<div style='height:20px;'>";
-		echo "<div style='display:inline-block; width:80px; text-align:right;'>$mod_name</div>";
-		echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>$mod_version</div>";
-		echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:10px;'> | </div>";
-		if ($mod_panel == "show") $checked = "checked"; else $checked = "";
-		echo "	<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>
-					<form action='modules/save.php' style='margin:0px;' method='POST'>
-						<input type='checkbox' data-switch-no-init onchange='this.form.submit()' $checked>
-						<input type='hidden' name='type' value='save_show'>
-						<input type='hidden' name='mod_name' value='$mod_name'>
-						<input type='hidden' name='action' value='$checked'>
-					</form>
-				</div>";
-		echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:10px;'> | </div>";
-		echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'><a href='$module_path'>View</a></div>";
-		echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:10px;'> | </div>";
-		if (isset($_GET["show"])) {
-			//echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'><a href='scripts/modules_action.php?action=remove&module=$mod_name&version=$mod_version&show'>Remove</a></div>";
-			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'><a href='javascript:void(0)' onclick=\"openDialog('remove','".$mod_name."','".$mod_version."');\">Remove</a></div>";
-		} else {
-			//echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'><a href='scripts/modules_action.php?action=remove&module=$mod_name'>Remove</a></div>";
-			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'><a href='javascript:void(0)' onclick=\"openDialog('remove','".$mod_name."','".$mod_version."');\">Remove</a></div>";
-		}
-		echo "</div>";
-		
-        $mod_installed[$i] = $mod_name;
+        if ($enabled) {
+            echo "<div style='display:inline-block; width:70px; text-align:left;'><font color='green'><b>enabled</b></font></div>";
+            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
+            echo "<div style='display:inline-block; width:40px; text-align:left;'><a href='modules/$slug/'>view</a></div>";
+            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
+            echo "<div style='display:inline-block; width:60px; text-align:left;'><a href='javascript:void(0)' onclick=\"openDialog('disable','".$slug."','');\">disable</a></div>";
+        } else {
+            echo "<div style='display:inline-block; width:70px; text-align:left;'><font color='#999'>disabled</font></div>";
+            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
+            echo "<div style='display:inline-block; width:40px; text-align:left;'>&nbsp;</div>";
+            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
+            echo "<div style='display:inline-block; width:60px; text-align:left;'><a href='javascript:void(0)' onclick=\"openDialog('enable','".$slug."','');\">enable</a></div>";
+        }
+        echo "</div>";
+    }
+    if (count($modules) == 0) {
+        echo "<div>No modules found under modules-available/.</div>";
     }
     ?>
     </table>
 </div>
 <br>
-
-<?php } ?>
-
-<div class="rounded-top" align="center"> Available Modules </div>
-<div class="rounded-bottom">
-
-    <table border=0 width='100%' cellspacing=0 cellpadding=0>
-    
-    <?php
-    $url = "https://raw.githubusercontent.com/n0xa/FruityWifi/master/modules-FruityWifi.xml";
-
-    // VERIFY INTERNET CONNECTION
-    if (isset($_GET["show"])) {
-        $external_ip = exec("curl ident.me");
-        if ($external_ip != "" and isset($_GET["show"])) {
-            $xml = simplexml_load_file($url);
-        }
-    }
-    if (isset($_GET["show-deb"])) {
-        $external_ip = exec("curl ident.me");
-        if($external_ip != "" and isset($_GET["show-deb"])) {
-            exec("apt-cache search fruitywifi-module",$outdeb);
-            //print_r($outdeb);
-        }
-    }
-    
-    if (isset($_GET["show"]) and $xml instanceof SimpleXMLElement and isset($xml->module)) {
-        foreach ($xml->module as $m) {
-
-			echo "<div style='height:22px;'>";
-			echo "<div style='display:inline-block; width:80px; text-align:right;'>".$m->name."</div>";
-			echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>".$m->version."</div>";
-			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:20px;'>".$m->author."</div>";
-			echo "<div style='display:inline-block; width:48px; text-align:right; padding-left:2px;'></div>";
-			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-
-			if (in_array((string)$m->name, $mod_installed)) {
-				echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'>installed</div>";
-			} else {
-				if (str_replace("v","",$version) < $m->required ) {
-					echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='#' onclick='alert(\"FruityWifi v".$m->required." is required\")'>install</a></div>";
-				} else {
-                    echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='javascript:void(0)' onclick=\"openDialog('install','".$m->name."','".$m->version."');\">install</a></div>";
-				}
-			}
-			echo "</div>";
-
-        }
-    } else if (!empty($outdeb) and isset($_GET["show-deb"])) {
-        for ($i=0;$i < count($outdeb); $i++) {
-            
-			$deb_pkg = explode(" ",$outdeb[$i]);
-            $deb_pkg_name = explode("-",$deb_pkg[0]);
-            $deb_name = str_replace("fruitywifi-module-","",$deb_pkg[0]);
-            
-			echo "<div style='height:22px;'>";
-			echo "<div style='display:inline-block; width:80px; text-align:right;'>".$deb_name."</div>";
-			echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>".$deb_name2."</div>";
-			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-			//echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'>".$xml->module[$i]->author."</div>";
-			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:20px;'>".$deb_name2."@xtr4nge</div>";
-			//echo "<div style='display:inline-block; width:138px; text-align:right; padding-left:2px;'>".$xml->module[$i]->d_escription."</div>";
-			echo "<div style='display:inline-block; width:48px; text-align:right; padding-left:2px;'></div>";
-			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-			
-			if (count($mod_installed) == 0) $mod_installed[0] = "";
-			
-			if (module_deb($deb_name) == 1) {
-				echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'>installed</div>";
-			} else if (module_deb($deb_name) == 2) {
-				//echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='scripts/modules_action.php?action=install-deb&module=".$deb_name."&show-deb'>install</a></div>";
-                echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='javascript:void(0)' onclick=\"openDialog('install-deb','".$deb_name."','');\">install</a></div>";
-            } else {
-				//echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='scripts/modules_action.php?action=install-deb&module=".$deb_name."&show-deb'>upgrade</a></div>";
-                echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='javascript:void(0)' onclick=\"openDialog('install-deb','".$deb_name."','');\">upgrade</a></div>";
-                /*
-                if (str_replace("v","",$version) < $xml->module[$i]->required ) {
-					echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='#' onclick='alert(\"FruityWifi v".$xml->module[$i]->required." is required\")'>install</a></div>";
-				} else {
-					echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='scripts/modules_action.php?action=install&module=".$xml->module[$i]->name."&show'>install</a></div>";
-				}
-				*/
-			}
-			echo "</div>";
-			
-        }
-        
-    } else {
-            echo "<a href='?show'>List available modules [tar.gz]</a> <br>";
-            echo "This will establish a connection to github.com/xtr4nge";
-            echo "<br><br>";
-            echo "<a href='?show-deb'>List available modules [apt-get]</a> <br>";
-            echo "Install from Debian/Kali repository if available.";
-    }
-
-    ?>
-
-    </table>
-</div>
+</html>

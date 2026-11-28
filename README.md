@@ -21,11 +21,17 @@ It is possible customize each one of the network interfaces which allows the use
 
 ![Config](http://www.fruitywifi.com/img/002.png)
 
-FruityWifi is based on modules making it more flexible. These modules can be installed from the control panel to provide FruityWifi with new functionalities. 
+FruityWifi is based on modules making it more flexible. A curated set of modules now ships **vendored inside this repository** under `FruityWiFi/www/modules-available/`. They are present but **disabled by default**; you enable or disable each one from the Modules page in the control panel, which simply symlinks it into the active `FruityWiFi/www/modules/` set (the same available/enabled split Debian uses for nginx sites). No per-module download happens at enable time — it works offline, in the field.
 
-Within the available modules you can find URLsnarf, DNSspoof, Kismet, mdk3, ngrep, nmap, Squid3 y SSLstrip (code injection functionality), Captive Portal, AutoSSH, Meterpreter, Tcpdump and more. 
+Within the bundled modules you can find URLsnarf, DNSspoof, Kismet, mdk3, ngrep, nmap, Squid3 and SSLstrip (code injection functionality), Captive Portal, AutoSSH, Meterpreter, Tcpdump, bettercap, Responder, Ettercap and more.
 
-**Note**: New modules are being developed continuously and can be installed from the modules page.
+## Prerequisites
+
+The installer pulls the whole runtime: nginx, php-fpm (PHP 8.x, auto-detected) with `php-curl`, `php-cli`, `php-xml` and `php-soap`, plus the wireless/AP stack (`hostapd`, `dnsmasq`, `aircrack-ng`, `wireless-tools`, `iw`) and the Python 3 tooling (`python3-scapy`, `python3-netifaces`).
+
+It also installs the **module toolchain** up front so bundled modules work the moment you enable them: the common Kali wireless/MITM/recon toolkit (`nmap`, `ngrep`, `tcpdump`, `dsniff`, `tor`, `squid`, `bettercap`, `mdk3`, `kismet`, `responder`, `ettercap`, `sslstrip`, …) together with **`metasploit-framework`** and **`beef-xss`**.
+
+> ⚠️ **Heads up:** the module toolchain pulls close to **2 GB** of packages, dominated by `metasploit-framework` and `beef-xss`. Budget the disk and bandwidth accordingly. Several of these packages live in the **Kali** repositories; on a plain Debian host the missing ones are skipped (the install stays non-fatal) and those modules run without their backend. The primary target for this fork is a Kali-based Raspberry Pi, where the full toolchain is available.
 
 ## Install
 
