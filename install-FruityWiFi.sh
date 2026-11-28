@@ -3,11 +3,11 @@
 # CONFIG
 version="2.4.3"
 # --------------------------------------------------------
-# Setup PHP version -> options: PHP5 | PHP7
-# The chosen version needs to be in the repository
+# PHP version is auto-detected from the installed php-fpm
+# package further below (works with PHP 8.x on current Debian).
+# This value is only a fallback if detection fails.
 # --------------------------------------------------------
-#fruitywifi_php_version="PHP7"
-php_version="7.4"
+php_version="8.2"
 # --------------------------------------------------------
 # Setup log path. default=/usr/share/fruitywifi/logs
 # --------------------------------------------------------
@@ -149,7 +149,16 @@ cp nginx-setup/nginx.conf /etc/nginx/
 
 
 # INSTALL PHP GENERAL
-apt-get -y install php-fpm php-curl php-cli php-xml
+apt-get -y install php-fpm php-curl php-cli php-xml php-soap
+
+# Detect the PHP version actually installed by the php-fpm meta-package
+# (replaces the old hard-coded "7.4"), so the FPM pool paths and service
+# name match whatever the current Debian ships (8.2 on bookworm, 8.4 on trixie).
+php_version=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null)
+if [ -z "$php_version" ] || [ ! -d "/etc/php/$php_version/fpm/pool.d" ]; then
+    php_version=$(ls -1 /etc/php 2>/dev/null | grep -E '^[0-9]+\.[0-9]+$' | sort -V | tail -1)
+fi
+echo "[detected PHP version: $php_version]"
 
 cp nginx-setup/FruityWiFi /etc/nginx/sites-enabled/
 cp nginx-setup/fpm/8000.conf /etc/php/$php_version/fpm/pool.d/

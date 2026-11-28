@@ -1,4 +1,4 @@
-<? 
+<?php 
 /*
 	Copyright (C) 2013-2015 xtr4nge [_AT_] gmail.com
 	
@@ -16,7 +16,7 @@
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */ 
 ?>
-<? include "header.php"; ?>
+<?php include "header.php"; ?>
 <!DOCTYPE HTML>
 <html lang="en">
 <head>
@@ -27,9 +27,9 @@
 	<title>FruityWifi</title>
 </head>
 <script src="js/jquery.js"></script>
-<? include "login_check.php"; ?>
-<? include "menu.php" ?>
-<?
+<?php include "login_check.php"; ?>
+<?php include "menu.php" ?>
+<?php
 include "config/config.php";
 include "functions.php";
 

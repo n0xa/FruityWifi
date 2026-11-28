@@ -1,4 +1,4 @@
-<? 
+<?php 
 /*
 	Copyright (C) 2013  xtr4nge [_AT_] gmail.com
 
@@ -18,7 +18,7 @@
 ?>
 <link href="../style.css" rel="stylesheet" type="text/css">
 <pre>
-<?
+<?php
 include "../login_check.php";
 include "../config/config.php";
 include "../functions.php";

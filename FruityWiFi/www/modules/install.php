@@ -1,4 +1,4 @@
-<? 
+<?php 
 /*
     Copyright (C) 2013-2014 xtr4nge [_AT_] gmail.com
 
@@ -17,7 +17,7 @@
 */ 
 ?>
 <!DOCTYPE html>
-<?
+<?php
 include "../functions.php";
 
 // Checking POST & GET variables...

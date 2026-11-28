@@ -1,4 +1,4 @@
-<?
+<?php
 include "../config/config.php";
 
 $filename = "$log_path/dhcp.leases";

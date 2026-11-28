@@ -1,4 +1,4 @@
-<?
+<?php
 include "../config/config.php";
 include "../functions.php";
 
@@ -53,7 +53,7 @@ body {
 <td>
 
 <pre>
-<?
+<?php
 echo "Loading fruit...<br>";
 include "../wait_fruit.php";
 exit;
