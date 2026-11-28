@@ -111,39 +111,52 @@ foreach ($modules as $slug => $meta) {
 }
 ?>
 
+<style>
+.module-list { width:100%; border-collapse:collapse; font-size:14px; }
+.module-list th, .module-list td { padding:6px 8px; text-align:left; vertical-align:middle; }
+.module-list thead th { border-bottom:1px solid #ccc; font-weight:bold; }
+.module-list tbody tr { border-bottom:1px solid #eee; }
+.module-list td.name { font-weight:bold; white-space:nowrap; }
+.module-list td.ver { color:#666; white-space:nowrap; }
+.module-list td.act { white-space:nowrap; }
+.module-list .st-on  { color:#1a7f37; font-weight:bold; }
+.module-list .st-off { color:#999; }
+.module-list td.act a { text-decoration:none; }
+</style>
 <div class="rounded-top" align="center"> Modules (<?=$enabled_count?> enabled / <?=count($modules)?> available) </div>
 <div class="rounded-bottom">
-    <table border=0 width='100%' cellspacing=0 cellpadding=0>
+    <table class="module-list">
+    <thead>
+        <tr><th>Module</th><th>Ver</th><th>Status</th><th>Action</th></tr>
+    </thead>
+    <tbody>
     <?php
     foreach ($modules as $slug => $meta) {
         $enabled = is_link("$modules_enabled/$slug");
         $name    = htmlspecialchars($meta["name"]);
         $version = htmlspecialchars($meta["version"]);
 
-        echo "<div style='height:22px;'>";
-        echo "<div style='display:inline-block; width:90px; text-align:right;'>$name</div>";
-        echo "<div style='display:inline-block; width:40px; text-align:left; padding-left:10px;'>$version</div>";
-        echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
+        echo "<tr>";
+        echo "<td class='name'>$name</td>";
+        echo "<td class='ver'>$version</td>";
 
         if ($enabled) {
-            echo "<div style='display:inline-block; width:70px; text-align:left;'><font color='green'><b>enabled</b></font></div>";
-            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-            echo "<div style='display:inline-block; width:40px; text-align:left;'><a href='modules/$slug/'>view</a></div>";
-            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-            echo "<div style='display:inline-block; width:60px; text-align:left;'><a href='javascript:void(0)' onclick=\"openDialog('disable','".$slug."','');\">disable</a></div>";
+            echo "<td><span class='st-on'>enabled</span></td>";
+            echo "<td class='act'>"
+                . "<a href='javascript:void(0)' onclick=\"openDialog('disable','".$slug."','');\">disable</a>"
+                . " &nbsp;&middot;&nbsp; <a href='modules/$slug/'>view</a>"
+                . "</td>";
         } else {
-            echo "<div style='display:inline-block; width:70px; text-align:left;'><font color='#999'>disabled</font></div>";
-            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-            echo "<div style='display:inline-block; width:40px; text-align:left;'>&nbsp;</div>";
-            echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-            echo "<div style='display:inline-block; width:60px; text-align:left;'><a href='javascript:void(0)' onclick=\"openDialog('enable','".$slug."','');\">enable</a></div>";
+            echo "<td><span class='st-off'>disabled</span></td>";
+            echo "<td class='act'><a href='javascript:void(0)' onclick=\"openDialog('enable','".$slug."','');\">enable</a></td>";
         }
-        echo "</div>";
+        echo "</tr>";
     }
     if (count($modules) == 0) {
-        echo "<div>No modules found under modules-available/.</div>";
+        echo "<tr><td colspan='4'>No modules found under modules-available/.</td></tr>";
     }
     ?>
+    </tbody>
     </table>
 </div>
 <br>
