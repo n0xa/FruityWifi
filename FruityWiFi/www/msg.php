@@ -23,7 +23,7 @@
 <div class="box-msg" align="center">
 <b>
 <?php
-$msg = $_GET["msg"];
+$msg = $_GET["msg"] ?? "";
 
 if ($msg == 1) {
     echo "ERROR: Check your input...";

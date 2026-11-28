@@ -21,8 +21,8 @@ include "../login_check.php";
 include "../config/config.php";
 include "../functions.php";
 
-$service = $_POST["service"];
-$path = $_POST["path"];
+$service = $_POST["service"] ?? "";
+$path = $_POST["path"] ?? "";
 
 $path = "$log_path/install.txt";
 

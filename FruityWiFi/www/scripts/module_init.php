@@ -24,15 +24,15 @@ include "../functions.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_POST["service"], "../msg.php", $regex_extra);
-    regex_standard($_POST["action"], "../msg.php", $regex_extra);
-    regex_standard($_POST["page"], "../msg.php", $regex_extra);
+    regex_standard($_POST["service"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_POST["action"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_POST["page"] ?? "", "../msg.php", $regex_extra);
 }
 
-$service = $_POST["service"];
+$service = $_POST["service"] ?? "";
 $service = str_replace("mod_", "", $service);
-$action = $_POST["action"];
-$page = $_POST["page"];
+$action = $_POST["action"] ?? "";
+$page = $_POST["page"] ?? "";
 
 /*
 function execCurl($url) {

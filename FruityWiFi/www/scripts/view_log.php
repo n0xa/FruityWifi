@@ -25,8 +25,8 @@ include "../functions.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_GET["module"], "../msg.php", $regex_extra);
-    regex_standard($_GET["file"], "../msg.php", $regex_extra);
+    regex_standard($_GET["module"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["file"] ?? "", "../msg.php", $regex_extra);
 }
 
 function load_file ($filename) {
@@ -36,8 +36,8 @@ function load_file ($filename) {
     return $data;
 }
 
-$module = $_GET["module"];
-$file = $_GET["file"];
+$module = $_GET["module"] ?? "";
+$file = $_GET["file"] ?? "";
 
 if ($module == "sslstrip") {
     //echo $file.".log";

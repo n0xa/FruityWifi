@@ -26,14 +26,14 @@ include "../functions.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_GET["action"], "../msg.php", $regex_extra);
-    regex_standard($_GET["module"], "../msg.php", $regex_extra);
-    regex_standard($_GET["version"], "../msg.php", $regex_extra);
+    regex_standard($_GET["action"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["module"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["version"] ?? "", "../msg.php", $regex_extra);
 }
 
-$action = $_GET["action"];
-$module = $_GET["module"];
-$version = $_GET["version"];
+$action = $_GET["action"] ?? "";
+$module = $_GET["module"] ?? "";
+$version = $_GET["version"] ?? "";
 
 if (!isset($action) or $action == "") {
     header('Location: ../page_modules.php');

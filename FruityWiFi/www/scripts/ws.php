@@ -87,7 +87,7 @@ class WebService {
 	public function getServiceStatus($service)
 	{
 		
-		//$service = $_GET["service"];
+		//$service = $_GET["service"] ?? "";
 		
 		include "../config/config.php";
 	

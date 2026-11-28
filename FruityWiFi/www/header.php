@@ -1,6 +1,8 @@
 <?php
 
-error_reporting(E_ALL ^ E_NOTICE);
+// Report everything except deprecations (the bundled nuSOAP is noisy);
+// display_errors stays off in production (php-fpm), so these go to the log.
+error_reporting(E_ALL & ~E_DEPRECATED);
 
 //Set no caching
 header("Expires: Mon, 1 Jan 1900 00:00:00 GMT");

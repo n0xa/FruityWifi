@@ -18,19 +18,21 @@
 ?>
 <?php
 
-$service = $_POST["service"];
+$service = $_POST["service"] ?? "";
 
 /*
 if (isset($_GET["service"])) {
-    $service = $_GET["service"];
+    $service = $_GET["service"] ?? "";
 } else {
-    $service = $_POST["service"];
+    $service = $_POST["service"] ?? "";
 }
 */
 
 $service = str_replace("mod_", "", $service);
 
 //$service = "nessus";
+
+$ismoduleup = "";
 
 if ($service == "s_wireless") {
     
@@ -51,8 +53,12 @@ if ($service == "s_wireless") {
     $ismoduleup = exec("grep 'FruityWifi-Phishing' /var/www/index.php");
 
 } else {
-    include "../modules/$service/_info_.php";
-    $ismoduleup = exec("$mod_isup");   
+    $info = "../modules/$service/_info_.php";
+    $mod_isup = "";
+    if ($service !== "" && is_file($info)) {
+        include $info;
+    }
+    $ismoduleup = ($mod_isup !== "") ? exec("$mod_isup") : "";
 }
     
 if ($ismoduleup != "") {

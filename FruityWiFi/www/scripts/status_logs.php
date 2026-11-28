@@ -21,8 +21,8 @@ include "../login_check.php";
 include "../config/config.php";
 include "../functions.php";
 
-$service = $_POST["service"];
-$path = $_POST["path"];
+$service = $_POST["service"] ?? "";
+$path = $_POST["path"] ?? "";
 
 $exec = "tail -n 5 $path";
 //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED

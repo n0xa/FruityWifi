@@ -18,13 +18,13 @@
 ?>
 <?php
 
-$service = $_GET["service"];
+$service = $_GET["service"] ?? "";
 
 /*
 if (isset($_GET["service"])) {
-    $service = $_GET["service"];
+    $service = $_GET["service"] ?? "";
 } else {
-    $service = $_POST["service"];
+    $service = $_POST["service"] ?? "";
 }
 */
 

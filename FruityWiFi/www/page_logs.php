@@ -41,15 +41,11 @@ function showLog($filename, $path) {
 	//$filename = $path;
 
 	$data = "";
-	$fh = fopen($path, "r"); // or die("Could not open file.");
-	if($fh and filesize($path)) {
-		$data = fread($fh, filesize($path)); // or die("Could not read file.");
-		$data_array = explode("\n", $data);
-		$data = implode("\n",array_reverse($data_array));
-
+	if (is_readable($path) && filesize($path) > 0) {
+		$data = file_get_contents($path);
+		$data = implode("\n", array_reverse(explode("\n", $data)));
 		$data = htmlspecialchars($data);
 	}
-	if ($fh) fclose($fh);
 	echo "
 		<br>
 		<div class='rounded-top' align='left'> &nbsp; <b>$filename</b> </div>

@@ -42,35 +42,35 @@ include "functions.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_POST["filename"], "msg.php", $regex_extra);
-    regex_standard($_POST["newdata"], "msg.php", $regex_extra);
-    regex_standard($_POST["iface"], "msg.php", $regex_extra);
-    regex_standard($_POST["io_out_iface"], "msg.php", $regex_extra);
-    regex_standard($_POST["io_in_iface"], "msg.php", $regex_extra);
-    regex_standard($_POST["iface_supplicant"], "msg.php", $regex_extra);
-    regex_standard($_POST["newSSID"], "msg.php", $regex_extra);
-    regex_standard($_POST["hostapd_secure"], "msg.php", $regex_extra);
-    regex_standard($_POST["hostapd_wpa_passphrase"], "msg.php", $regex_extra);
-    regex_standard($_POST["supplicant_ssid"], "msg.php", $regex_extra);
-    regex_standard($_POST["supplicant_psk"], "msg.php", $regex_extra);
-    regex_standard($_POST["pass_old"], "msg.php", $regex_extra);
-    regex_standard($_POST["pass_new"], "msg.php", $regex_extra);
-    regex_standard($_POST["pass_new_repeat"], "msg.php", $regex_extra);
-    regex_standard($_GET["service"], "msg.php", $regex_extra);
-    regex_standard($_GET["action"], "msg.php", $regex_extra);
-    //regex_standard($_POST["in_out_mode"], "msg.php", $regex_extra);
-    regex_standard($_POST["api_token"], "msg.php", $regex_extra);
+    regex_standard($_POST["filename"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["newdata"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["iface"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["io_out_iface"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["io_in_iface"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["iface_supplicant"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["newSSID"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["hostapd_secure"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["hostapd_wpa_passphrase"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["supplicant_ssid"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["supplicant_psk"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["pass_old"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["pass_new"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["pass_new_repeat"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_GET["service"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_GET["action"] ?? "", "msg.php", $regex_extra);
+    //regex_standard($_POST["in_out_mode"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_POST["api_token"] ?? "", "msg.php", $regex_extra);
 }
 ?>
 <?php
-$filename = $_POST['filename'];
-$newdata = $_POST['newdata'];
+$filename = $_POST['filename'] ?? "";
+$newdata = $_POST['newdata'] ?? "";
 ?>
 <?php
 
 // -------------- IN | OUT ------------------
-if ($_GET["service"] == "io_in") {
-    if ($_GET["action"] == "start") {
+if (($_GET["service"] ?? "") == "io_in") {
+    if (($_GET["action"] ?? "") == "start") {
         // START IFACE (io_in)
         start_iface($io_in_iface, $io_in_ip, $io_in_gw);
     } else {
@@ -79,8 +79,8 @@ if ($_GET["service"] == "io_in") {
     }
 }
 
-if ($_GET["service"] == "io_out") {
-    if ($_GET["action"] == "start") {
+if (($_GET["service"] ?? "") == "io_out") {
+    if (($_GET["action"] ?? "") == "start") {
         // START IFACE (io_in)
         start_iface($io_out_iface, $io_out_ip, $io_out_gw);
     } else {
@@ -106,8 +106,8 @@ if(isset($_POST["iface"]) and $_POST["iface"] == "wifi_supplicant"){
     echo "wifi supplicant:" . $_POST["iface_supplicant"];
 }
 
-if ($_GET["service"] == "mon0") {
-    if ($_GET["action"] == "start") {
+if (($_GET["service"] ?? "") == "mon0") {
+    if (($_GET["action"] ?? "") == "start") {
         // START MONITOR MODE (mon0)
         start_monitor_mode($io_in_iface_extra);
     } else {
@@ -120,7 +120,7 @@ if ($_GET["service"] == "mon0") {
 
 if(isset($_POST["newSSID"])){
 
-    $hostapd_ssid=$_POST["newSSID"];
+    $hostapd_ssid=$_POST["newSSID"] ?? "";
 
     $exec = "sed -i 's/hostapd_ssid=.*/hostapd_ssid=\\\"".$_POST["newSSID"]."\\\";/g' ./config/config.php";
     exec_fruitywifi($exec);
@@ -140,7 +140,7 @@ if (isset($_POST['hostapd_secure'])) {
     $exec = "sed -i 's/hostapd_secure=.*/hostapd_secure=\\\"".$_POST["hostapd_secure"]."\\\";/g' ./config/config.php";
     exec_fruitywifi($exec);
 
-    $hostapd_secure = $_POST["hostapd_secure"];
+    $hostapd_secure = $_POST["hostapd_secure"] ?? "";
 }
 
 if (isset($_POST['hostapd_wpa_passphrase'])) {
@@ -150,7 +150,7 @@ if (isset($_POST['hostapd_wpa_passphrase'])) {
     $exec = "sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$_POST["hostapd_wpa_passphrase"]."/g' ../conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
     
-    $hostapd_wpa_passphrase = $_POST["hostapd_wpa_passphrase"];
+    $hostapd_wpa_passphrase = $_POST["hostapd_wpa_passphrase"] ?? "";
 }
 
 // -------------- SUPPLICANT ------------------
@@ -161,8 +161,8 @@ if(isset($_POST["supplicant_ssid"]) and isset($_POST["supplicant_psk"])) {
     $exec = "sed -i 's/supplicant_psk=.*/supplicant_psk=\\\"".$_POST["supplicant_psk"]."\\\";/g' ./config/config.php";
     exec_fruitywifi($exec);
     
-    $supplicant_ssid = $_POST["supplicant_ssid"];
-    $supplicant_psk = $_POST["supplicant_psk"];
+    $supplicant_ssid = $_POST["supplicant_ssid"] ?? "";
+    $supplicant_psk = $_POST["supplicant_psk"] ?? "";
 }
 
 // -------------- PASSWORD ------------------

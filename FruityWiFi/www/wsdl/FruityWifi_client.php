@@ -111,9 +111,9 @@ function getStatus($client, $service)
     */
 }
 
-$operation = $_POST["operation"];
-$service = $_POST["service"];
-$action = $_POST["action"];
+$operation = $_POST["operation"] ?? "";
+$service = $_POST["service"] ?? "";
+$action = $_POST["action"] ?? "";
 
 
 if ($operation == "getStatus2")
