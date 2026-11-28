@@ -40,15 +40,16 @@ function showLog($filename, $path) {
 	//$filename = "logs/dnsmasq.log";
 	//$filename = $path;
 
+	$data = "";
 	$fh = fopen($path, "r"); // or die("Could not open file.");
-	if(filesize($path)) {
+	if($fh and filesize($path)) {
 		$data = fread($fh, filesize($path)); // or die("Could not read file.");
-		fclose($fh);
 		$data_array = explode("\n", $data);
 		$data = implode("\n",array_reverse($data_array));
 
 		$data = htmlspecialchars($data);
 	}
+	if ($fh) fclose($fh);
 	echo "
 		<br>
 		<div class='rounded-top' align='left'> &nbsp; <b>$filename</b> </div>

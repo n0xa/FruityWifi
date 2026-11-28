@@ -118,14 +118,14 @@ if ($_GET["service"] == "mon0") {
 
 // -------------- WIRELESS ------------------
 
-if(isset($_POST[newSSID])){
-    
-    $hostapd_ssid=$_POST[newSSID];
-    
-    $exec = "sed -i 's/hostapd_ssid=.*/hostapd_ssid=\\\"".$_POST[newSSID]."\\\";/g' ./config/config.php";
+if(isset($_POST["newSSID"])){
+
+    $hostapd_ssid=$_POST["newSSID"];
+
+    $exec = "sed -i 's/hostapd_ssid=.*/hostapd_ssid=\\\"".$_POST["newSSID"]."\\\";/g' ./config/config.php";
     exec_fruitywifi($exec);
 
-    $exec = "/usr/sbin/karma-hostapd_cli -p /var/run/hostapd-phy0 karma_change_ssid $_POST[newSSID]";
+    $exec = "/usr/sbin/karma-hostapd_cli -p /var/run/hostapd-phy0 karma_change_ssid ".$_POST["newSSID"];
     exec_fruitywifi($exec);
     
     // replace interface in hostapd.conf and hostapd-secure.conf
@@ -169,11 +169,27 @@ if(isset($_POST["supplicant_ssid"]) and isset($_POST["supplicant_psk"])) {
 
 if(isset($_POST["pass_old"]) and isset($_POST["pass_new"])) {
     include "users.php";
-    if ( ($users["admin"] == md5($_POST["pass_old"])) and ($_POST["pass_new"] == $_POST["pass_new_repeat"])) {
-        $exec = "sed -i 's/\\\=\\\"".md5($_POST["pass_old"])."\\\"/\\\=\\\"".md5($_POST["pass_new"])."\\\"/g' ./users.php";
-        exec_fruitywifi($exec);
-        
-        $pass_msg = 1;
+    include_once "auth.php";
+    // Verify the old password (accepts both modern and legacy hashes) and
+    // store the new one as a bcrypt hash. sed can't safely rewrite a bcrypt
+    // hash (it contains $ and /), so rewrite users.php from PHP instead.
+    if ( fw_password_verify($_POST["pass_old"], $users["admin"] ?? "")
+         and $_POST["pass_new"] !== ""
+         and ($_POST["pass_new"] == $_POST["pass_new_repeat"]) ) {
+        $new_hash = password_hash($_POST["pass_new"], PASSWORD_DEFAULT);
+        $path = __DIR__ . "/users.php";
+        $src = file_get_contents($path);
+        $src = preg_replace_callback(
+            '/\$users\s*\[\s*["\']admin["\']\s*\]\s*=\s*["\'].*?["\']\s*;/',
+            function ($mm) use ($new_hash) {
+                return '$users["admin"]=' . var_export($new_hash, true) . ';';
+            },
+            $src, 1, $cnt);
+        if ($cnt > 0 && @file_put_contents($path, $src) !== false) {
+            $pass_msg = 1;
+        } else {
+            $pass_msg = 2;
+        }
     } else {
         $pass_msg = 2;
     }
@@ -501,7 +517,7 @@ $ifaces = getIfaceNAME();
     <input type="password" class="form-control input-sm" placeholder="repeat new pass" name="pass_new_repeat" value="">
     <input class="btn btn-primary btn-sm" type="submit" value="Save">
     <?php
-        if ($pass_msg != "") {
+        if (!empty($pass_msg)) {
         echo "<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
         if ($pass_msg == 1) echo "<font color='lime'>password changed</font>";
         if ($pass_msg == 2) echo "<font color='red'>password error</font>";

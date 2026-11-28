@@ -83,6 +83,13 @@ function getData(action, module, version) {
 include "functions.php";
 
 // ------------- External Modules --------------
+// Defaults so the "Available Modules" block below is safe even when no
+// modules are installed and no remote catalog is fetched (PHP 8 fatals on
+// count(null) / accessing members of null).
+$mod_installed = array();
+$xml = null;
+$outdeb = array();
+
 exec("find ./modules -name '_info_.php' | sort",$output);
 //print count($output);
 if (count($output) > 0) {
@@ -138,7 +145,7 @@ if (count($output) > 0) {
     <table border=0 width='100%' cellspacing=0 cellpadding=0>
     
     <?php
-    $url = "https://raw.github.com/xtr4nge/FruityWifi/master/modules-FruityWifi.xml";
+    $url = "https://raw.githubusercontent.com/n0xa/FruityWifi/master/modules-FruityWifi.xml";
 
     // VERIFY INTERNET CONNECTION
     if (isset($_GET["show"])) {
@@ -155,33 +162,28 @@ if (count($output) > 0) {
         }
     }
     
-    if (count($xml) > 0 and $xml != "" and isset($_GET["show"])) {
-        for ($i=0;$i < count($xml); $i++) {
-			
+    if (isset($_GET["show"]) and $xml instanceof SimpleXMLElement and isset($xml->module)) {
+        foreach ($xml->module as $m) {
+
 			echo "<div style='height:22px;'>";
-			echo "<div style='display:inline-block; width:80px; text-align:right;'>".$xml->module[$i]->name."</div>";
-			echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>".$xml->module[$i]->version."</div>";
+			echo "<div style='display:inline-block; width:80px; text-align:right;'>".$m->name."</div>";
+			echo "<div style='display:inline-block; width:30px; text-align:left; padding-left:10px;'>".$m->version."</div>";
 			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-			//echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:10px;'>".$xml->module[$i]->author."</div>";
-			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:20px;'>".$xml->module[$i]->author."</div>";
-			//echo "<div style='display:inline-block; width:138px; text-align:right; padding-left:2px;'>".$xml->module[$i]->d_escription."</div>";
+			echo "<div style='display:inline-block; width:50px; text-align:left; padding-left:20px;'>".$m->author."</div>";
 			echo "<div style='display:inline-block; width:48px; text-align:right; padding-left:2px;'></div>";
 			echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:6px;'> | </div>";
-			
-			if (count($mod_installed) == 0) $mod_installed[0] = "";
-			
-			if (in_array($xml->module[$i]->name,$mod_installed)) {
+
+			if (in_array((string)$m->name, $mod_installed)) {
 				echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'>installed</div>";
 			} else {
-				if (str_replace("v","",$version) < $xml->module[$i]->required ) {
-					echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='#' onclick='alert(\"FruityWifi v".$xml->module[$i]->required." is required\")'>install</a></div>";
+				if (str_replace("v","",$version) < $m->required ) {
+					echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='#' onclick='alert(\"FruityWifi v".$m->required." is required\")'>install</a></div>";
 				} else {
-					//echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='scripts/modules_action.php?action=install&module=".$xml->module[$i]->name."&version=".$xml->module[$i]->version."&show'>install</a></div>";
-                    echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='javascript:void(0)' onclick=\"openDialog('install','".$xml->module[$i]->name."','".$xml->module[$i]->version."');\">install</a></div>";
+                    echo "<div style='display:inline-block; width:10px; text-align:left; padding-left:4px;'><a href='javascript:void(0)' onclick=\"openDialog('install','".$m->name."','".$m->version."');\">install</a></div>";
 				}
 			}
 			echo "</div>";
-			
+
         }
     } else if (!empty($outdeb) and isset($_GET["show-deb"])) {
         for ($i=0;$i < count($outdeb); $i++) {
