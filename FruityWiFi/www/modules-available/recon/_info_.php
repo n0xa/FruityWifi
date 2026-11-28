@@ -11,7 +11,7 @@ $mod_alias="Recon";
 # EXEC
 $bin_danger = "/usr/share/fruitywifi/bin/danger";
 $bin_sudo = "/usr/bin/sudo";
-$bin_mitmproxy = "/usr/local/bin/mitmdump";
+$bin_mitmproxy = "/usr/bin/mitmdump";
 $bin_iptables = "/sbin/iptables";
 $bin_awk = "/usr/bin/awk";
 $bin_grep = "/bin/grep";

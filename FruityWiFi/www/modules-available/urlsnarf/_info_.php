@@ -11,7 +11,7 @@ $mod_alias="URLSnarf";
 
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
-$bin_urlsnarf = "/usr/sbin/urlsnarf";
+$bin_urlsnarf = "/usr/bin/urlsnarf";
 $bin_killall = "/usr/bin/killall";
 $bin_echo = "/bin/echo";
 $bin_cp = "/bin/cp";

@@ -10,7 +10,7 @@ $mod_alias="DNSspoof";
 # EXEC
 $bin_danger = "/usr/share/fruitywifi/bin/danger";
 $bin_sudo = "/usr/bin/sudo";
-$bin_dnsspoof = "/usr/sbin/dnsspoof";
+$bin_dnsspoof = "/usr/bin/dnsspoof";
 $bin_killall = "/usr/bin/killall";
 $bin_echo = "/bin/echo";
 $bin_cp = "/bin/cp";

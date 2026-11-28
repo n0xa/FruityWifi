@@ -114,7 +114,7 @@ if ($logfile != "" and $action == "delete") {
 
     &nbsp;&nbsp;&nbsp; version <?=$mod_version?><br>
     <?php 
-    if (file_exists("/usr/local/bin/bettercap")) {
+    if (file_exists("/usr/bin/bettercap")) {
         echo "&nbsp; $mod_alias <font style='color:lime'>installed</font><br>";
     } else {
         echo "&nbsp; $mod_alias <span style='color:red'>install</span><br>";

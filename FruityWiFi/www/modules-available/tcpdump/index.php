@@ -87,7 +87,7 @@ include "includes/options_config.php";
 
     &nbsp;&nbsp;version <?=$mod_version?><br>
     <?php 
-    if (file_exists("/usr/sbin/tcpdump")) { 
+    if (file_exists("/usr/bin/tcpdump")) { 
         echo "&nbsp;$mod_name <font style='color:lime'>installed</font><br>";
     } else {
         echo "&nbsp;$mod_name <a href='includes/module_action.php?install=install_$mod_name' style='color:red'>install</a><br>";

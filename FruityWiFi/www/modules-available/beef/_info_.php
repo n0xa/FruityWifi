@@ -16,7 +16,7 @@ $mod_beef_auto="1";
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
 $bin_beef = "$mod_path/includes/beef";
-$bin_mitmproxy = "/usr/local/bin/mitmdump";
+$bin_mitmproxy = "/usr/bin/mitmdump";
 $bin_iptables = "/sbin/iptables";
 $bin_ifconfig = "/sbin/ifconfig";
 $bin_iwlist = "/sbin/iwlist";

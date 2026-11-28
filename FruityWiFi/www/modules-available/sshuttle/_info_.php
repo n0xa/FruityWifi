@@ -21,7 +21,7 @@ $mod_sshuttle_dns="1";
 
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
-$bin_sshuttle = "/usr/sbin/sshuttle";
+$bin_sshuttle = "/usr/bin/sshuttle";
 $bin_iptables = "/sbin/iptables";
 $bin_awk = "/usr/bin/awk";
 $bin_grep = "/bin/grep";

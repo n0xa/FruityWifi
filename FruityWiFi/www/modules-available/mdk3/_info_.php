@@ -9,7 +9,7 @@ $mod_isup="ps auxww | grep mdk3 | grep -v -e grep";
 $mod_alias="mdk3";
 
 # EXEC
-$bin_mdk3 = "/usr/bin/mdk3";
+$bin_mdk3 = "/usr/sbin/mdk3";
 $bin_echo = "/bin/echo";
 $bin_killall = "/usr/bin/killall";
 $bin_cp = "/bin/cp";

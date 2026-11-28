@@ -11,7 +11,7 @@ $mod_alias="Squid3";
 
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
-$bin_squid3 = "/usr/sbin/squid3";
+$bin_squid3 = "/usr/sbin/squid";
 $bin_killall = "/usr/bin/killall";
 $bin_iptables = "/sbin/iptables";
 $bin_sed = "/bin/sed";

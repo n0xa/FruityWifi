@@ -16,7 +16,7 @@ $mod_geolocation_threads="5";
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
 $bin_screen = "/usr/bin/screen";
-$bin_mdk3 = "/usr/bin/mdk3";
+$bin_mdk3 = "/usr/sbin/mdk3";
 $bin_sh = "/bin/sh";
 $bin_echo = "/bin/echo";
 $bin_grep = "/usr/bin/ngrep";

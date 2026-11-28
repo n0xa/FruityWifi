@@ -27,7 +27,7 @@ $bin_rm = "/bin/rm";
 $bin_route = "/sbin/route";
 $bin_perl = "/usr/bin/perl";
 $bin_sleep = "/bin/sleep";
-$bin_nmcli = "/usr/share/fruitywifi/www/modules/nmcli/includes/NetworkManager/cli/src/nmcli";
+$bin_nmcli = "/usr/bin/nmcli";
 
 # ISUP
 //$mod_isup="$bin_danger \"$bin_nmcli -n d | grep -iEe '^$iface_supplicant.+ connected'\"";

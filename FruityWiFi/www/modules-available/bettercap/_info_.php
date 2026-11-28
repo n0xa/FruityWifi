@@ -25,7 +25,7 @@ $mod_bc_proxy_port="10000";
 $mod_bc_no_sslstrip="0";
 
 # EXEC
-$bin_bettercap = "/usr/local/bin/bettercap";
+$bin_bettercap = "/usr/bin/bettercap";
 $bin_python = "/usr/bin/python";
 $bin_rm = "/bin/rm";
 $bin_echo = "/bin/echo";

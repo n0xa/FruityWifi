@@ -34,7 +34,7 @@ $bin_rm = "/bin/rm";
 $bin_route = "/sbin/route";
 $bin_perl = "/usr/bin/perl";
 $bin_sleep = "/bin/sleep";
-//$bin_nmcli = "/usr/share/fruitywifi/www/modules/nmcli/includes/NetworkManager/cli/src/nmcli";
+//$bin_nmcli = "/usr/bin/nmcli";
 
 # ISUP
 $mod_isup="ps aux|grep -iEe 'wpa_supplicant.+FruityWiFI_SUPPLICANT.conf' | grep -v grep";
