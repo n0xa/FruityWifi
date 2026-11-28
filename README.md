@@ -29,9 +29,23 @@ Within the bundled modules you can find URLsnarf, DNSspoof, Kismet, mdk3, ngrep,
 
 The installer pulls the whole runtime: nginx, php-fpm (PHP 8.x, auto-detected) with `php-curl`, `php-cli`, `php-xml` and `php-soap`, plus the wireless/AP stack (`hostapd`, `dnsmasq`, `aircrack-ng`, `wireless-tools`, `iw`) and the Python 3 tooling (`python3-scapy`, `python3-netifaces`).
 
-It also installs the **module toolchain** up front so bundled modules work the moment you enable them: the common Kali wireless/MITM/recon toolkit (`nmap`, `ngrep`, `tcpdump`, `dsniff`, `tor`, `squid`, `bettercap`, `mdk3`, `kismet`, `responder`, `ettercap`, `sslstrip`, …) together with **`metasploit-framework`** and **`beef-xss`**.
+The main installer also pulls the **light module backends** (`nmap`, `ngrep`, `tcpdump`, `dsniff`, `tor`, `openvpn`, `macchanger`, …) — small, low-memory packages installed one at a time.
 
-> ⚠️ **Heads up:** the module toolchain pulls close to **2 GB** of packages, dominated by `metasploit-framework` and `beef-xss`. Budget the disk and bandwidth accordingly. Several of these packages live in the **Kali** repositories; on a plain Debian host the missing ones are skipped (the install stays non-fatal) and those modules run without their backend. The primary target for this fork is a Kali-based Raspberry Pi, where the full toolchain is available.
+The **heavy offensive toolkit** (`bettercap`, `kismet`, `responder`, `ettercap`, `sslstrip`, and especially **`metasploit-framework`** + **`beef-xss`**) is **not** installed by the main installer. Install it on demand with:
+
+```sh
+sudo ./install-tools.sh            # all missing backends, one package at a time
+sudo ./install-tools.sh --heavy-only
+```
+
+> ⚠️ **RAM, not disk, is the constraint.** The heavy toolkit is ~2 GB and builds ruby gems; pulling it all in one `apt` run **OOM-kills a RAM-constrained board** (Cardputer Zero / Pi Zero 2 W class, ~512 MB) — it will swap-thrash and wedge. `install-tools.sh` installs one package per transaction with a clean in between and checks for swap first; add swap before running it on a small device:
+>
+> ```sh
+> sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+> sudo mkswap /swapfile && sudo swapon /swapfile
+> ```
+>
+> Several of these packages live in the **Kali** repositories (and `metasploit-framework`/`kismet`/`responder` ship on most Kali images already); on a plain Debian host the missing ones are skipped and those modules run without their backend.
 
 ## Install
 

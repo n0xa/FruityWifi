@@ -219,27 +219,27 @@ echo "[logs setup completed]"
 echo
 
 echo "--------------------------------"
-echo "Module toolchain"
+echo "Module toolchain (light backends only)"
 echo "--------------------------------"
 # Modules ship vendored under www/modules-available/ and are enabled from the
-# web UI with a symlink (no per-module download at enable time). We install the
-# underlying tools up front so enabling a module Just Works, offline, in the
-# field. This pulls the common Kali wireless/MITM/recon toolkit.
+# web UI with a symlink (no per-module download at enable time). Here we install
+# ONLY the small, low-memory backends, one package per apt transaction with a
+# clean in between, so this step is safe on RAM-constrained boards (Pi Zero 2 W
+# / Cardputer Zero class, ~512 MB).
 #
-# NOTE: close to 2 GB of packages are pulled here, dominated by
-# metasploit-framework and beef-xss. Several of these packages live in the Kali
-# repositories; on a plain Debian host the ones that are missing are skipped
-# (the install is non-fatal) and those modules simply won't have their backend.
+# The heavy offensive toolkit -- bettercap, kismet, responder, ettercap,
+# sslstrip, and especially metasploit-framework + beef-xss (~2 GB, ruby gem
+# builds) -- is deliberately NOT installed here: pulling it all in one apt run
+# OOM-kills a low-memory device. Install it on demand, one package at a time,
+# with:  sudo ./install-tools.sh
 cd $root_path
 
-# Light, widely-available backends (Debian + Kali).
-apt-get -y install nmap ngrep tcpdump dsniff tor squid openvpn autossh sshuttle macchanger net-tools wireless-tools iw wpasupplicant || true
+for pkg in nmap ngrep tcpdump dsniff tor openvpn autossh sshuttle macchanger net-tools wireless-tools iw wpasupplicant; do
+    apt-get -y --no-install-recommends install "$pkg" || true
+    apt-get clean
+done
 
-# Kali-centric offensive toolkit (large; metasploit-framework + beef-xss ~2 GB).
-apt-get -y install bettercap mdk3 kismet responder ettercap-text-only sslstrip mitmproxy || true
-apt-get -y install metasploit-framework beef-xss || true
-
-echo "[module toolchain install attempted]"
+echo "[light backends installed; run ./install-tools.sh for the heavy toolkit]"
 echo
 
 echo "--------------------------------"
