@@ -18,12 +18,23 @@
 ?>
 <?php
 
-if(!isset($_SESSION)) { 
-	session_start(); 
+if(!isset($_SESSION)) {
+	session_start();
 }
 
 if (!isset($_SESSION["user_id"])) {
     header('Location: /logout.php');
 	exit;
+}
+
+// If a forced password change is pending (default credentials still in use),
+// confine the session to the change-password page until it is done. logout.php
+// and change_password.php are exempt so this can't loop.
+if (!empty($_SESSION["must_change_password"])) {
+    $self = basename($_SERVER["SCRIPT_NAME"] ?? "");
+    if ($self !== "change_password.php" && $self !== "logout.php") {
+        header('Location: /change_password.php');
+        exit;
+    }
 }
 ?>

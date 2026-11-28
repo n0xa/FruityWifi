@@ -54,6 +54,18 @@ if ($authenticated) {
 	// Regenerate the session id on privilege change to prevent fixation.
 	session_regenerate_id(true);
 	$_SESSION["user_id"] = $auth_id;
+
+	// Force a password change while the shipped default (admin/admin) is still
+	// in place. Only for interactive logins -- an API token client can't use
+	// the web form and authenticates with a separate secret. Combined with the
+	// "web = root" surface (#2), a default password means remote root by
+	// default, so we gate the whole UI until it is changed (#3).
+	if ($auth_id !== "token" && fw_password_verify("admin", $users["admin"] ?? "")) {
+		$_SESSION["must_change_password"] = 1;
+		header('Location: change_password.php');
+		exit;
+	}
+
 	header('Location: page_status.php');
 } else {
 	header('Location: index.php?error=1');

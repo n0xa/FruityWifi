@@ -65,7 +65,8 @@ Go to **http://localhost:8000** (for http) <br>
 Go to **https://localhost:8443** (for https) 
 
 user: admin<br>
-pass: admin
+pass: the random password the installer prints at the end (shown once).<br>
+If you kept the default admin/admin, the first web login forces you to set a new password.
 <br><br>
 
 ### Kali Linux Version
@@ -81,7 +82,8 @@ Go to **http://localhost:8000** (for http) <br>
 Go to **https://localhost:8443** (for https) 
 
 user: admin<br>
-pass: admin
+pass: the random password the installer prints at the end (shown once).<br>
+If you kept the default admin/admin, the first web login forces you to set a new password.
 <br>
 
 Note: installing `fruitywifi` will install all modules. If you want to install only some modules, you can install  `fruitywifi-core` first and then each module, for example `fruitywifi-module-dnsspoof`. 
@@ -100,7 +102,8 @@ Go to **http://localhost:8000** (for http) <br>
 Go to **https://localhost:8443** (for https) 
 
 user: admin<br>
-pass: admin
+pass: the random password the installer prints at the end (shown once).<br>
+If you kept the default admin/admin, the first web login forces you to set a new password.
 <br><br>
 
 ### More information

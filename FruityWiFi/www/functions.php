@@ -35,7 +35,11 @@ function regex_standard($var, $url, $regex_extra) {
     // whitelist (no ; | & ` $ ( ) etc.) is the real control; the length cap is
     // generous enough for legitimate inputs such as the 40-char API token and
     // WPA passphrases (up to 63 chars).
-    $regex = "/^(?:[a-z0-9 $regex_extra]{1,128})?$/i";
+    //
+    // Anchor with \A ... \z (not ^ ... $): in PCRE a bare `$` also matches just
+    // before a trailing newline, so "wlan0\n<injected>" would slip past. \z
+    // matches only at the very end of the string, so a trailing newline fails.
+    $regex = "/\A(?:[a-z0-9 $regex_extra]{1,128})?\z/i";
     //$regex = "/(?i)(^[a-z0-9]{1,20}$)|(^$)/";
 
     //$referer = $_SERVER['HTTP_REFERER'];
@@ -52,7 +56,22 @@ function regex_standard($var, $url, $regex_extra) {
 
 }
 
+// Non-disableable backstop: every privileged command FruityWiFi builds is a
+// single shell line. A newline, carriage return or NUL in the string can only
+// come from injected input that slipped past (or around) regex_standard(), and
+// it is exactly how a second command gets smuggled in. Refuse to run such a
+// string regardless of the $regex config. This does NOT reject the pipes /
+// redirects the app legitimately uses -- only control characters.
+function fw_exec_is_safe($exec) {
+    return (strpbrk((string) $exec, "\n\r\0") === false);
+}
+
 function exec_fruitywifi($exec) {
+
+    if (!fw_exec_is_safe($exec)) {
+        error_log("exec_fruitywifi: refused command containing a control character");
+        return false;
+    }
 
     $exec_mode = "sudo";
 
@@ -75,6 +94,11 @@ function exec_fruitywifi($exec) {
 }
 
 function exec_fruitywifi_env($exec) {
+
+    if (!fw_exec_is_safe($exec)) {
+        error_log("exec_fruitywifi_env: refused command containing a control character");
+        return false;
+    }
 
     # Construct our new PATH.
     $RBENV_ROOT="/root/.rbenv";

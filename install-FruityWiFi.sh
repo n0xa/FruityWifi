@@ -268,6 +268,34 @@ ln -s $fruitywifi_log_path /usr/share/fruitywifi/www/logs
 # so set ownership explicitly here.
 chown -R fruitywifi:fruitywifi /usr/share/fruitywifi
 
+echo "--------------------------------"
+echo "Set a random admin password"
+echo "--------------------------------"
+# Never ship a guessable default on a device whose web UI can run privileged
+# commands (#2/#3). Generate a random admin password, store only its bcrypt
+# hash in users.php, and print the plaintext once in the banner below. (An
+# install that keeps admin/admin is also force-changed on first web login.)
+FW_ADMIN_PASS=$(openssl rand -base64 18 | tr -dc 'A-Za-z0-9' | cut -c1-16)
+FW_ADMIN_HASH=$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$FW_ADMIN_PASS")
+cat > /tmp/fw_setpass.php <<'PHP'
+<?php
+$path = $argv[1]; $hash = $argv[2];
+$s = file_get_contents($path);
+$s = preg_replace_callback(
+    '/\$users\s*\[\s*["\']admin["\']\s*\]\s*=\s*["\'].*?["\']\s*;/',
+    function ($m) use ($hash) { return '$users["admin"]=' . var_export($hash, true) . ';'; },
+    $s, 1, $cnt);
+if ($cnt > 0) { file_put_contents($path, $s); } else { fwrite(STDERR, "users.php pattern not found\n"); exit(1); }
+PHP
+if php /tmp/fw_setpass.php /usr/share/fruitywifi/www/users.php "$FW_ADMIN_HASH"; then
+    chown fruitywifi:fruitywifi /usr/share/fruitywifi/www/users.php
+    echo "[random admin password set]"
+else
+    echo "[WARNING: could not set random password; default admin/admin remains (will be force-changed at first login)]"
+    FW_ADMIN_PASS="admin"
+fi
+rm -f /tmp/fw_setpass.php
+
 echo
 
 # START/STOP SERVICES
@@ -301,6 +329,8 @@ ln -s /usr/sbin/ifconfig /usr/bin/ifconfig
 
 #apt-get -y remove ifplugd # *****RPI CONFLICT IF NOT REMOVED/UNINSTALLED?*****
 
+FW_CERT_FP=$(openssl x509 -in /etc/nginx/ssl/nginx.crt -noout -fingerprint -sha256 2>/dev/null | sed 's/^.*=//')
+
 echo
 echo "---------------------------"
 echo "WEB-INTERFACE"
@@ -308,9 +338,11 @@ echo "---------------------------"
 echo "http://localhost:8000 [http]"
 echo "https://localhost:8443 [https]"
 echo "user: admin"
-echo "pass: admin"
+echo "pass: $FW_ADMIN_PASS"
 echo
-echo "GitHub: https://github.com/xtr4nge/FruityWifi"
-echo "Twitter: @xtr4nge, @FruityWifi"
+echo ">> WRITE DOWN the password above -- it is shown only once."
+echo ">> https cert SHA-256 fingerprint (verify on first connect):"
+echo "   $FW_CERT_FP"
+echo
 echo "ENJOY!"
 echo ""
