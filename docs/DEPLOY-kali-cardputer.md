@@ -75,11 +75,37 @@ sudo mkdir -p /etc/nginx/ssl
 sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
   -keyout /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt -subj "/CN=fruitywifi.local"
 
-# 10. Start + enable on boot
+# 10. REQUIRED on Kali/Debian: the packaged php-fpm unit runs with
+# ProtectSystem=full, which mounts /usr READ-ONLY for the service. The web
+# app writes under /usr/share/fruitywifi (module install, config save, token
+# regen, password change), and sudo does NOT escape that mount namespace, so
+# every such write silently fails. Carve the tree out as writable:
+sudo mkdir -p /etc/systemd/system/php$PHPVER-fpm.service.d
+printf '[Service]\nReadWritePaths=/usr/share/fruitywifi\n' \
+  | sudo tee /etc/systemd/system/php$PHPVER-fpm.service.d/fruitywifi.conf
+sudo systemctl daemon-reload
+
+# 11. Start + enable on boot
 sudo systemctl enable php$PHPVER-fpm nginx
 sudo systemctl restart php$PHPVER-fpm
 sudo nginx -t && sudo systemctl restart nginx
 ```
+
+> Deeper fix (not done here): FruityWiFi keeps mutable data under `/usr`
+> (against the FHS). The clean long-term fix is to relocate module/config/log
+> writes to `/var`, which would remove the need for the `ReadWritePaths`
+> carve-out. The drop-in above is the pragmatic fix that keeps the rest of the
+> php-fpm hardening intact.
+
+## Installing modules
+
+The Modules tab pulls its catalog (via **show**) from
+`modules-FruityWifi.xml` and installs each module's zip from
+`github.com/xtr4nge/module_<name>`. Installing writes into
+`/usr/share/fruitywifi/www/modules/<name>/` as root (sudo), so after an
+install the files are root-owned; harmless for reading, but
+`chown -R fruitywifi:fruitywifi` them if a module needs to self-update.
+Requires step 10 above, or installs will silently no-op.
 
 ## Verify
 
