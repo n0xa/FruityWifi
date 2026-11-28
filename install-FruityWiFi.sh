@@ -164,7 +164,22 @@ cp nginx-setup/FruityWiFi /etc/nginx/sites-enabled/
 cp nginx-setup/fpm/8000.conf /etc/php/$php_version/fpm/pool.d/
 cp nginx-setup/fpm/8443.conf /etc/php/$php_version/fpm/pool.d/
 
-# RESTART NGINX + PHP7-FPM
+# On systemd (Kali/modern Debian) the php-fpm unit ships with
+# ProtectSystem=full, which mounts /usr read-only for the service. The web UI
+# needs to write under /usr/share/fruitywifi (enabling modules symlinks, logs),
+# and sudo does NOT escape that mount namespace, so grant write access back with
+# a service drop-in. (Tracked in #7: mutable data should ultimately move out of
+# /usr entirely; this drop-in is the interim fix.)
+if [ -d /run/systemd/system ]; then
+    mkdir -p /etc/systemd/system/php$php_version-fpm.service.d
+    cat > /etc/systemd/system/php$php_version-fpm.service.d/fruitywifi.conf <<EOF
+[Service]
+ReadWritePaths=/usr/share/fruitywifi
+EOF
+    systemctl daemon-reload
+fi
+
+# RESTART NGINX + PHP-FPM
 /etc/init.d/nginx restart
 /etc/init.d/php$php_version-fpm restart
 
