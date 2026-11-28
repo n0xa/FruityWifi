@@ -20,7 +20,12 @@
 
 # [Verifica characteres -> [a-z0-9-_. ] ]
 function regex_standard($var, $url, $regex_extra) {
-    
+
+    // PHP 8: a missing request parameter arrives as null, and passing null to
+    // preg_match() is deprecated. Treat null as an empty string (which the
+    // pattern below accepts).
+    $var = (string) $var;
+
     $regex_extra = implode("\\", str_split($regex_extra));
 
     // Fully anchored whitelist: the ENTIRE value must consist of allowed

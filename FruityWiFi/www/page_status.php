@@ -134,11 +134,11 @@ function addDivs($service, $alias, $edit, $path)
 	
 	// Checking POST & GET variables...
 	if ($regex == 1) {
-		regex_standard($_GET['service'], "msg.php", $regex_extra);
-		regex_standard($_GET['action'], "msg.php", $regex_extra);
+		regex_standard($_GET['service'] ?? '', "msg.php", $regex_extra);
+		regex_standard($_GET['action'] ?? '', "msg.php", $regex_extra);
 	}
-	$service = $_GET['service'];
-	$action = $_GET['action'];
+	$service = $_GET['service'] ?? '';
+	$action = $_GET['action'] ?? '';
 	
 	?>
 	
@@ -393,7 +393,7 @@ function addDivs($service, $alias, $edit, $path)
 			}
 		}
 	
-		if ($_GET['reveal_public_ip'] == 1) {
+		if (($_GET['reveal_public_ip'] ?? 0) == 1) {
 			echo "public: " . exec("curl ident.me");
 		} else {
 			echo "public: <a href='page_status.php?reveal_public_ip=1'>reveal ip</a>";
@@ -418,16 +418,15 @@ function addDivs($service, $alias, $edit, $path)
 	<div class="rounded-bottom">
 		<?php
 		$filename = "/usr/share/fruitywifi/logs/dhcp.leases";
-		$fh = fopen($filename, "r"); //or die("Could not open file.");
-		if ( 0 < filesize( $filename ) ) {
-			$data = fread($fh, filesize($filename)); //or die("Could not read file.");
-		}
-		fclose($fh);
-		$data = explode("\n",$data);
-		
-		for ($i=0; $i < count($data); $i++) {
-			$tmp = explode(" ", $data[$i]);
-			echo $tmp[2] . " " . $tmp[1] . " " . $tmp[3] . "<br>";
+		$data = (is_file($filename) && filesize($filename) > 0) ? file_get_contents($filename) : "";
+
+		foreach (explode("\n", $data) as $line) {
+			if (trim($line) === "") {
+				continue;
+			}
+			// dnsmasq lease line: <expiry> <mac> <ip> <hostname> <clientid>
+			$tmp = explode(" ", $line);
+			echo ($tmp[2] ?? "") . " " . ($tmp[1] ?? "") . " " . ($tmp[3] ?? "") . "<br>";
 		}
 		?>
 	</div>
