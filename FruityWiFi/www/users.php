@@ -1,4 +1,4 @@
-<? 
+<?php 
 /*
 	Copyright (C) 2013  xtr4nge [_AT_] gmail.com
 
@@ -16,8 +16,11 @@
 	along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */ 
 ?>
-<?
-//admin:admin (reset value: 21232f297a57a5a743894a0e4a801fc3)
-//$users["admin"] = "e0af4165b46fb55924f5f9d43ac35f7c"; //test.123456
-$users["admin"]="21232f297a57a5a743894a0e4a801fc3"; //admin (reset: 21232f297a57a5a743894a0e4a801fc3)
+<?php
+// Default credentials: admin:admin (change this immediately).
+// Hashes are verified by auth.php and may be either a modern password_hash()
+// value (bcrypt/argon2, as below) or a legacy 32-char MD5 hash (still accepted
+// for backward compatibility). Generate a new hash with:
+//   php -r 'echo password_hash("yourpassword", PASSWORD_DEFAULT), "\n";'
+$users["admin"]='$2y$12$MljVoP8mxbK964EppOLqX./CpAud1.dUhe0SVAnIZpigMOIxbHrL.'; //admin
 ?>

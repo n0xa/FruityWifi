@@ -1,4 +1,4 @@
-<? 
+<?php 
 /*
     Copyright (C) 2013-2021 xtr4nge [_AT_] gmail.com
 
@@ -16,14 +16,21 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */ 
 ?>
-<?
+<?php
 
 # [Verifica characteres -> [a-z0-9-_. ] ]
 function regex_standard($var, $url, $regex_extra) {
     
     $regex_extra = implode("\\", str_split($regex_extra));
-    
-    $regex = "/(?i)(^[a-z0-9 $regex_extra]{1,20})|(^$)/";
+
+    // Fully anchored whitelist: the ENTIRE value must consist of allowed
+    // characters (or be empty). The previous pattern was not anchored at the
+    // end, so it only checked that the value *started* with allowed characters
+    // -- e.g. "wlan0; rm -rf /" passed and reached the shell. The character
+    // whitelist (no ; | & ` $ ( ) etc.) is the real control; the length cap is
+    // generous enough for legitimate inputs such as the 40-char API token and
+    // WPA passphrases (up to 63 chars).
+    $regex = "/^(?:[a-z0-9 $regex_extra]{1,128})?$/i";
     //$regex = "/(?i)(^[a-z0-9]{1,20}$)|(^$)/";
 
     //$referer = $_SERVER['HTTP_REFERER'];
