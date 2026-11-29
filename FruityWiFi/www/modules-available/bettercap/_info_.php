@@ -11,6 +11,8 @@ $mod_alias="BetterCap";
 
 # OPTIONS (bettercap 2.x)
 # Saved via the api module's config endpoint, which rewrites the vars below.
+$mod_bc_iface="wlan1";    // ATTACK radio -- NEVER the management link. bettercap
+                         // arp.spoof on the mgmt iface disrupts your own link.
 $mod_bc_recon="1";        // net.probe on  -- active host/service discovery
 $mod_bc_sniff="1";        // net.sniff on  -- passive traffic/credential sniff
 $mod_bc_sniff_local="0";  // also sniff this host's own traffic
