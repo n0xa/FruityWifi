@@ -132,18 +132,49 @@ action path that can fire outside the scope object.
 
 ### 5.3 Event bus (detect → match → act → notify)
 
-Decompose "Real-Time Event Alerting" into a reusable pipeline:
+Decompose "Real-Time Event Alerting" into a reusable pipeline: detectors publish
+events → rules match (honouring §5.2 scope) → actions run → notifications surface
+on the CZ's native **screen + speaker**, the web UI, and the log. This is where
+the WIDS differentiator and the onboard hardware converge into something the
+Pineapple markets but CZAnanas can do better, because it has real detectors
+feeding it.
 
-- **Detectors** publish events — CZAnanas's WIDS edge: `detectdeauth`,
-  `detectrogue`, kismet alerts, "target MAC seen," "scoped SSID probed."
-- **Rules** match events (and honor §5.2 scope).
-- **Actions** run (a Bash payload, start/stop a module, capture).
-- **Notifications** surface on the CZ's native **screen + speaker**
-  (ringtone / on-screen), plus the web UI and logs.
+**Transport: use D-Bus natively where it is native, and bridge where it isn't.**
+The honest split is what decides the design:
 
-This is where the WIDS differentiator and the onboard hardware converge into
-something the Pineapple markets but CZAnanas can do better, because it has real
-detectors feeding it.
+- **System/radio events are D-Bus-native — subscribe, get them for free.**
+  NetworkManager (device state, new client/connection, AP add/remove),
+  systemd-logind (suspend/resume, sessions), BlueZ (adapter + device discovery,
+  for the SIGINT side), UPower (battery). No plumbing — match signals by
+  interface/path.
+- **RF/WIDS events are NOT on D-Bus — they need a thin adapter.** kismet has its
+  own REST + websocket eventbus; bettercap has `events.stream`; `mdk3`/airodump/
+  the `scan-*.py` detectors emit text; `rfkill` is `/dev/rfkill` netlink. Each
+  needs a small adapter to lift its events onto our bus. That bridge exists no
+  matter which transport we pick; D-Bus doesn't remove it.
+- **Actions go out over D-Bus + polkit — which is the §5.4 privilege model.**
+  Firing a scoped response (deauth-detected → scoped counter-action) is an
+  unprivileged request → polkit rule → cap-scoped systemd unit. Same mechanism
+  conzeil already uses; the §5.2 scope object is consulted first.
+
+**Shape: a small normalizing daemon, not the web layer.**
+- PHP is a weak D-Bus client, so the web UI consumes a **summarized feed**
+  (SSE/websocket) from the daemon, never raw D-Bus.
+- A `czananas-eventd` daemon normalizes both halves (D-Bus system signals +
+  detector adapters) into one event model, applies rules + scope, drives the
+  screen/speaker, and exposes the web feed.
+- D-Bus is **not a firehose**: push *derived* events ("deauth storm", "target MAC
+  seen", "rogue AP", "AP seen"), never raw frames; high-rate capture stays in the
+  tool and the adapter emits summaries.
+- **journald is the event store**: events are logged as structured journal
+  entries (custom fields + a stable `MESSAGE_ID`), giving free persistence,
+  `journalctl` querying, and remote forwarding; the daemon subscribes via
+  sd-journal.
+
+So the bus is: D-Bus for the system-event inputs and the action/authorization
+path, a normalizing daemon in front, adapters for the RF/WIDS producers, journald
+for persistence. Not raw D-Bus end-to-end — the most important producers don't
+speak it and the UI is PHP.
 
 ### 5.4 Privilege model — per-tool scoped units, not web-as-root
 
