@@ -1,0 +1,26 @@
+[Unit]
+Description=CZAnanas event-bus rules engine
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=czananas-eventd.service
+
+[Service]
+Type=simple
+Environment=CZ_EVENT_DIR=/run/czananas
+Environment=CZ_RULES=/etc/czananas/rules.json
+ExecStart=/usr/bin/python3 /usr/share/czananas/eventbus/czananas-rules.py
+Restart=on-failure
+RestartSec=3
+
+# MVP runs unprivileged; Bash payloads therefore run as nobody. Privileged
+# responses belong on the D-Bus+polkit action path (§5.4), not here.
+User=nobody
+Group=nogroup
+RuntimeDirectory=czananas
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

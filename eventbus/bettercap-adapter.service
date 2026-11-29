@@ -1,0 +1,24 @@
+[Unit]
+Description=CZAnanas bettercap -> event-bus adapter
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/czananas/bettercap-adapter.env
+Environment=CZ_EVENT_DIR=/run/czananas
+ExecStart=/usr/bin/python3 /usr/share/czananas/eventbus/bettercap-adapter.py
+Restart=on-failure
+RestartSec=5
+
+User=nobody
+Group=nogroup
+RuntimeDirectory=czananas
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
