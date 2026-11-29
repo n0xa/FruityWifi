@@ -145,6 +145,44 @@ This is where the WIDS differentiator and the onboard hardware converge into
 something the Pineapple markets but CZAnanas can do better, because it has real
 detectors feeding it.
 
+### 5.4 Privilege model — per-tool scoped units, not web-as-root
+
+**The direction that retires issue #2.** Today the module stack is "web = root":
+every privileged action runs through `exec_fruitywifi()` →
+`sudo sh -c "$exec"`, the `fruitywifi` service user is `NOPASSWD:ALL`, and to
+make raw-radio tools work from the web UI the php-fpm unit itself was granted
+`ReadWritePaths=/usr/share/fruitywifi` and `RestrictAddressFamilies=AF_PACKET`.
+So the **network-facing web worker effectively holds raw-packet access and a
+shell path to root** — and `sudo sh -c "$exec"` with interpolated input is a
+command-injection surface on top. The bettercap/mana/mdk3 modules all launch
+this way right now; it works, but it is exactly the wrong posture.
+
+The target is the model conzeil already uses for kismet (its
+`conzeil-kismet@<iface>.service`, the reference implementation sitting on the
+field box):
+
+- **One single-purpose systemd unit per privileged tool**, parameterized per
+  interface (`czananas-mana@wlan1`, `czananas-mdk3@wlan1`, …).
+- The unit holds **only the capabilities that tool needs**
+  (`CAP_NET_ADMIN`/`CAP_NET_RAW` as `AmbientCapabilities`, a tight
+  `CapabilityBoundingSet`), runs as a **dedicated unprivileged user**, not root.
+- The web layer **invokes it via a narrow polkit rule**
+  (`systemctl start/stop czananas-<tool>@<iface>`) — it never holds the
+  capabilities itself, never shells out as root, and passes the interface as a
+  unit instance, not as interpolated shell.
+
+Why it is strictly better: least privilege (caps scoped to the tool, not the
+whole web server), no `NOPASSWD:ALL` shell-injection-to-root path, per-unit
+auditability in the journal, and the config lives in the unit instead of being
+assembled into a shell string. conzeil's comment says it plainly: the caps live
+in the single-purpose unit *"so the network-facing web worker never holds
+them."*
+
+Migration: as each module moves to a scoped unit + polkit rule, drop its
+`exec_fruitywifi` path; once they are all moved, remove the `AF_PACKET` drop-in
+and shrink the sudoers grant. CZAnanas cannot hard-depend on conzeil's own units
+(conzeil is the author's personal build), but it adopts the same **pattern**.
+
 ## 6. Safety & authorized-use stance
 
 CZAnanas is a **dual-use** tool for **authorized** work only: employer-sanctioned
@@ -175,6 +213,11 @@ encodes that stance rather than relying on operator discipline:
 6. **SSID filter** — extend `mgmt` (client-MAC today) with the SSID dimension;
    folds into the scope object (#1).
 7. **Logging / reporting polish.**
+8. **Privilege model migration (§5.4)** — move modules from the web-as-root
+   `exec_fruitywifi`/`NOPASSWD:ALL` path to per-tool, cap-scoped systemd units
+   invoked via polkit; retire the `AF_PACKET` drop-in and shrink sudoers as they
+   move. This is issue #2's end state; sequence it alongside radio roles (both
+   are about who may touch a radio, and how).
 
 Explicitly **not** rebuilt: handshake/PMKID/crack (owned by `wifite3`). A CZAnanas
 wifite3 web plugin is optional and comes **after** radio roles.
@@ -184,7 +227,9 @@ wifite3 web plugin is optional and comes **after** radio roles.
 - **#1** — project direction / hard-fork epic.
 - **#10** — modernize vendored modules for current tool versions (bettercap 2.x,
   karma/mana → `hostapd-mana` wiring, nginx-module php-fpm paths, etc.).
-- **#2** — reduce the web-as-root sudo/exec surface (the allowlist refactor).
+- **#2** — reduce the web-as-root sudo/exec surface. End state is the privilege
+  model in §5.4 (per-tool cap-scoped systemd units + polkit), for which conzeil's
+  `conzeil-kismet@<iface>.service` is the reference implementation.
 - `docs/DEPLOY-kali-cardputer.md` — field deployment procedure.
 - `install-tools.sh` — on-demand, memory-safe backend toolchain install.
 
