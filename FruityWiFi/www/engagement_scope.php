@@ -150,4 +150,30 @@ function scope_to_mdk3($s, $mode, $mac_file, $ssid_file, &$opt, &$why) {
     $why = "mdk3 '" . $mode . "' mode can't be constrained to the engagement scope (no AP/BSSID dimension).";
     return false;
 }
+
+/*
+ * Translate the scope into bettercap arp.spoof caplet lines (SSID dimension
+ * doesn't apply -- bettercap works at L2/L3 on an existing network). Returns
+ * true and fills $lines on success; false + $why on refuse. ARP spoofing is
+ * per-host (excludable), so it is never a "broadcast" refuse.
+ *   whitelist -> set arp.spoof.targets <clients>   (spoof only these)
+ *   blacklist -> set arp.spoof.whitelist <clients> (spoof the subnet, spare these)
+ */
+function scope_to_bettercap($s, &$lines, &$why) {
+    $lines = array();
+    if (!scope_is_configured($s)) {
+        $why = "No engagement scope is set.";
+        return false;
+    }
+    if ($s["mode"] === "whitelist") {
+        if (empty($s["clients"])) { $why = "Whitelist has no client MACs for bettercap arp.spoof to target."; return false; }
+        $lines[] = "set arp.spoof.targets " . implode(",", $s["clients"]);
+    } else {
+        // blacklist: targets defaults to the whole subnet; spare the protected.
+        if (!empty($s["clients"])) {
+            $lines[] = "set arp.spoof.whitelist " . implode(",", $s["clients"]);
+        }
+    }
+    return true;
+}
 ?>

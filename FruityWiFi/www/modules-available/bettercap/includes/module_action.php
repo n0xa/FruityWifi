@@ -21,6 +21,7 @@ include "../../../config/config.php";
 include "../_info_.php";
 include "../../../login_check.php";
 include "../../../functions.php";
+include "../../../engagement_scope.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
@@ -77,12 +78,20 @@ if ($service != "") {
             $cap[] = "net.sniff on";
         }
 
-        // Scope safety: never ARP-spoof without an explicit target list. If spoof
-        // is enabled but no targets are set, we deliberately fall back to
-        // recon/sniff only rather than poisoning the whole subnet. (This mirrors
-        // the fail-closed engagement-scope stance in docs/DESIGN-czananas.md.)
-        if ($mod_bc_spoof == "1" && trim($mod_bc_targets) !== "") {
-            $cap[] = "set arp.spoof.targets ".$mod_bc_targets;
+        // ARP spoofing is the only "engaging" action here (recon/sniff are
+        // passive), so it is gated by the engagement scope (#11). The scope is
+        // authoritative -- the module's own $mod_bc_targets is ignored. Whitelist
+        // -> arp.spoof.targets (only these); blacklist -> arp.spoof.whitelist
+        // (spoof the subnet, spare the protected). Fail-closed: no scope -> refuse.
+        if ($mod_bc_spoof == "1") {
+            $scope = scope_load();
+            $scopelines = array(); $why = "";
+            if (!scope_to_bettercap($scope, $scopelines, $why)) {
+                @file_put_contents($mod_logs, "[scope] bettercap arp.spoof refused: $why\n", FILE_APPEND);
+                header('Location: ../../action.php?page='.$mod_name);
+                exit;
+            }
+            foreach ($scopelines as $l) { $cap[] = $l; }
             if ($mod_bc_fullduplex == "1") { $cap[] = "set arp.spoof.fullduplex true"; }
             if ($mod_bc_ban == "1") { $cap[] = "set arp.spoof.ban true"; }
             $cap[] = "arp.spoof on";
