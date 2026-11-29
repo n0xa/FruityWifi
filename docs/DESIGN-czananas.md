@@ -322,6 +322,17 @@ while wardriving = scanning + a GPS fix). GPS state comes from a dedicated
 **`gpsd-adapter`** that streams gpsd (TCP 2947) and republishes `gps.status` to
 the §5.3 feed, so fix state shows independently of Kismet.
 
+**Wardrive logging → WiGLE.** Kismet logs continuously to a `.kismet` SQLite
+file (`log_types=kismet`) while the service runs. For those logs to be
+WiGLE-uploadable they must carry **per-observation GPS**, which requires Kismet
+itself to read gpsd — a separate consumer from the status-icon adapter. So
+`czananas-kismet` ships `gps=gpsd:...` in `/etc/kismet/kismet_site.conf`
+(repo: `eventbus/kismet_site.conf`). With that, every observation taken while
+gpsd has a fix is geotagged; coordinate-less rows (no fix) are just ignored by
+WiGLE. The car icon (scanning + fix) therefore marks when the log is actually
+accumulating uploadable data. Still TODO: a WiGLE export/submit path and
+`.kismet` log-size management (~140 MB/hr).
+
 Recon capture runs as **`czananas-kismet.service`** (kismet on wlan1, capturing
 unprivileged via the `kismet_cap_linux_wifi` setcap helper + the `kismet` group).
 It is **on-demand, not boot-enabled**, because recon shares the attack radio
