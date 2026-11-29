@@ -214,6 +214,58 @@ Migration: as each module moves to a scoped unit + polkit rule, drop its
 and shrink the sudoers grant. CZAnanas cannot hard-depend on conzeil's own units
 (conzeil is the author's personal build), but it adopts the same **pattern**.
 
+### 5.5 On-screen app (`czananas-lcd`) — a thin display client, not a rewrite
+
+The Cardputer Zero's onboard screen is the operator surface in the field (no
+attached keyboard/monitor). CZAnanas drives it with a **new, purpose-built Go
+app** — `czananas-lcd` — informed by the author's `conzeil` proof-of-concept but
+sharing **no code or packages** with it. The decision that frames everything
+below: **the PHP web stack stays the backend; the on-screen app is a
+display-only client.** A Go backend rewrite was considered and rejected — the
+module suite, `engagement_scope.php`, auth and the `ws_action` API are already
+debugged on the box and a port buys no capability. The one thing a rewrite would
+have fixed — "web = root" — is fixed by §5.4 regardless of language.
+
+Three seams, each a lesson from conzeil, none of it conzeil's code:
+
+- **Render — pure-Go framebuffer, no CGo.** The st7789v is a real Linux
+  framebuffer (RGB565, **320×170**); the app finds it **by driver name**
+  (`st7789`, since the `/dev/fbN` index isn't stable across images), draws into
+  an off-screen `image.RGBA` with `image/draw` + **embedded Go Mono** faces, and
+  blits RGB565 each frame via `syscall` ioctls. Reimplemented `fb`/`lcd`/`img`
+  packages — this is why Go: it cross-compiles to the Pi from any dev OS **as
+  long as we avoid CGo**.
+- **Control — the app holds no privilege and no logic.** It drives the existing
+  FruityWiFi PHP over **localhost HTTP**: start/stop/config modules and read/set
+  the §5.2 scope through the API that already exists. Every offensive action
+  therefore still passes through the PHP scope gate and (post-§5.4) the polkit
+  units — the screen can't bypass safety the web UI enforces. Auth is
+  **localhost + the `api_token` read from local conf** (a same-device client, not
+  a remote login).
+- **Alerts — the app is the §5.3 notification sink.** It **tails
+  `/run/czananas/events.jsonl`** directly for `notify` events and renders them to
+  the screen + speaker. No D-Bus in the UI; the event daemon/rules engine already
+  normalize everything to that feed. (This finally builds the "notification sink"
+  left as a TODO in §5.3 and `eventbus/README.md`.)
+
+**UI↔backend contract.** Rather than scrape `ws_action.php`/HTML, add one small
+read endpoint (`www/api/screen.php`) returning a compact JSON the app polls at
+~1 Hz — modules up/down, scope mode, radio roles, recon counts, last *N* alerts —
+and reuse the **existing** action endpoints for mutations. The UI stays dumb; PHP
+stays the single source of truth.
+
+**Menu structure** maps to capability domains, not the Pager's diamond tiles
+(colorful, but our own layout): **Status** (radios/services/scope-at-a-glance),
+**Recon** (kismet clients/APs), **Attacks** (mana / mdk3 / bettercap, each
+visibly scope-gated), **Scope** (view/edit the engagement scope), **Alerts** (the
+`notify` feed), **System** (radio roles, service health).
+
+**Packaging & privilege.** Ships as an **nfpm `.deb`** with its own `.desktop`
+entry, so it appears as a **sibling tile in the stock AppLaunch** (AppLaunch is
+the shared launcher — we don't rebuild one). It runs as the **unprivileged
+desktop user** and holds no caps; all privilege lives behind PHP today and behind
+the §5.4 polkit units at the end state.
+
 ## 6. Safety & authorized-use stance
 
 CZAnanas is a **dual-use** tool for **authorized** work only: employer-sanctioned
@@ -250,6 +302,11 @@ encodes that stance rather than relying on operator discipline:
    move. This is issue #2's end state; sequence it alongside radio roles (both
    are about who may touch a radio, and how).
 
+9. **On-screen app `czananas-lcd` (§5.5)** — the field operator surface and the
+   §5.3 notification sink. Depends on the event feed (done) and a small
+   `www/api/screen.php` read endpoint; first increment can be alerts-only
+   (tail + render) before wiring control.
+
 Explicitly **not** rebuilt: handshake/PMKID/crack (owned by `wifite3`). A CZAnanas
 wifite3 web plugin is optional and comes **after** radio roles.
 
@@ -266,6 +323,10 @@ wifite3 web plugin is optional and comes **after** radio roles.
 
 ## 9. Open questions
 
+- **Resolved:** `czananas-lcd` is a new display-only Go client over the PHP
+  backend, sharing no code with conzeil (§5.5). Open sub-question: the exact
+  `www/api/screen.php` JSON shape, and whether mutations get their own compact
+  endpoints or reuse `ws_action.php` as-is.
 - Is the wifite3 on-screen UI a **separate repo**, or should CZAnanas be aware of
   it (shared radio-role arbitration, shared scope object)?
 - Scope object format/scope-sharing between CZAnanas and external tools (wifite3,
