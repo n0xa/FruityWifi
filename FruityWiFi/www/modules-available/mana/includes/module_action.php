@@ -77,23 +77,16 @@ if ($service != "") {
         }
         @file_put_contents($mana_conf, $conf);
 
-        // Release the attack radio from NetworkManager so hostapd can own it,
-        // then launch hostapd-mana in the background (it needs no TTY). Logs go
-        // to the module log. AF_PACKET (granted to the php-fpm unit) is required
-        // for the EAPOL frames.
-        $exec = "$bin_nmcli dev set $iface managed no";
-        exec_fruitywifi($exec);
-
+        // The attack radio is expected to be permanently unmanaged by
+        // NetworkManager (see /etc/NetworkManager/conf.d, docs/DEPLOY). Launch
+        // hostapd-mana in the background (it needs no TTY); logs go to the module
+        // log. AF_PACKET (granted to the php-fpm unit) is required for EAPOL.
         $exec = "$bin_hostapd_mana $mana_conf >> $mod_logs 2>&1 &";
         exec_fruitywifi($exec);
 
     } else if ($action == "stop") {
 
         $exec = "pkill -f 'hostapd-mana ".$mana_conf."'";
-        exec_fruitywifi($exec);
-
-        // give the radio back to NetworkManager
-        $exec = "$bin_nmcli dev set $iface managed yes";
         exec_fruitywifi($exec);
 
         if (is_file($mod_logs) && filesize($mod_logs) > 0) {

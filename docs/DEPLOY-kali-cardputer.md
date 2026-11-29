@@ -132,3 +132,24 @@ Web UI: `http://<host>:8000` / `https://<host>:8443`. Default login **admin / ad
   php -r 'echo password_hash("NEWPASS", PASSWORD_DEFAULT), "\n";'
   # put the hash in /usr/share/fruitywifi/www/users.php as $users["admin"]
   ```
+
+## Attack radio (radio roles)
+
+The onboard `wlan0` is the **management** link (ssh / web UI). A USB adapter is
+the **attack** radio (e.g. an AWUS036ACS / RTL8812AU as `wlan1`). Keep attack use
+off the management radio so bringing up an AP never drops your connection.
+
+Mark the attack radio **permanently unmanaged** by NetworkManager so modules
+(e.g. `mana`) can own it without a toggle dance:
+
+```bash
+printf '[keyfile]\nunmanaged-devices=interface-name:wlan1\n' \
+  | sudo tee /etc/NetworkManager/conf.d/99-czananas-unmanaged.conf
+sudo systemctl reload NetworkManager
+nmcli -t -f DEVICE,STATE dev | grep '^wlan1'   # -> wlan1:unmanaged
+```
+
+Monitor-mode modules can take the same radio with
+`sudo iw dev wlan1 set type monitor` (keeps the name) or
+`sudo airmon-ng start wlan1` (creates `wlan1mon`). The `mana` module sets its
+own AP interface in its options (`$mod_mana_iface`, default `wlan1`).

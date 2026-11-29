@@ -26,7 +26,6 @@ $bin_hostapd_mana = "/usr/sbin/hostapd-mana";
 $bin_hostapd_mana_cli = "/usr/sbin/hostapd-mana_cli";
 $mana_conf = "$mod_path/includes/hostapd-mana.conf";
 $mana_ctrl = "/var/run/hostapd-mana";
-$bin_nmcli = "/usr/bin/nmcli";
 $bin_echo = "/bin/echo";
 $bin_cp = "/bin/cp";
 $bin_rm = "/bin/rm";
