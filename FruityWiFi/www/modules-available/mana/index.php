@@ -72,11 +72,11 @@ if ($logfile != "" and $action == "delete") {
 
     &nbsp;version <?=$mod_version?><br>
     <?php 
-    if (file_exists($bin_hostapd_cli)) { 
-        echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $mod_alias <font style='color:lime'>installed</font><br>";
+    if (file_exists($bin_hostapd_mana)) {
+        echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $mod_alias <font style='color:lime'>installed</font> (attack radio: <b>$mod_mana_iface</b>, ssid: <b>".htmlspecialchars($mod_mana_ssid)."</b>)<br>";
     } else {
-        echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $mod_alias <a href='includes/module_action.php?install=install_$mod_name' style='color:red'>install</a><br>";
-    } 
+        echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; $mod_alias <span style='color:red'>hostapd-mana not installed (run install-tools.sh)</span><br>";
+    }
     ?>
 
     <?php
@@ -89,7 +89,7 @@ if ($logfile != "" and $action == "delete") {
     ?>
 
      <?php 
-    if (file_exists($bin_responder)) { 
+    if (file_exists("/usr/sbin/responder") || file_exists("/usr/bin/responder")) {
        echo "&nbsp; $mod_dep <font style='color:lime'>installed</font><br>";
         $ismoduleup = exec($mod_responderisup);
     	if ($ismoduleup != "") {
