@@ -1,0 +1,198 @@
+# CZAnanas — Design Note
+
+> Status: **draft / living document**. Working name **CZAnanas** (a hard fork of
+> the abandoned `xtr4nge/FruityWifi`, see issue #1). This note is the design
+> target the rebrand/CI repo will be built from. Dates are absolute.
+> Last updated: 2026-11-28.
+
+## 1. What this is
+
+A single-purpose, pocket-sized Linux operations platform built on the **M5
+Cardputer Zero** (~$89) running a Kali-based Raspberry-Pi-class arm64 image. It
+is a daily-carry field tool spanning four jobs:
+
+- **Amateur-radio SIGINT** (separate SDR toolchain; out of scope for this doc).
+- **Network / attack-surface testing** (the author's employer-authorized audits).
+- **Field forensics** (separate toolset).
+- **Wireless security testing — both directions:**
+  - **WIDS** — passive detection of hostile Wi-Fi activity.
+  - **Offensive** — rogue-AP / capture tooling to *validate* findings during
+    **authorized** engagements.
+
+CZAnanas is specifically the **wireless** surface of that platform: the web UI,
+module system, and the attack/defend wireless capabilities.
+
+### Competitive baseline
+
+The nearest commercial target is the **Hak5 Wi-Fi Pineapple Pager** (~$400). Its
+wireless engine is **PineAP (8th generation)**. CZAnanas's **minimum baseline is
+to meet PineAP 8th-gen pound-for-pound**, on an $89 board, while adding things
+the Pineapple does not do (WIDS, SIGINT, field forensics) and keeping the whole
+thing open and auditable.
+
+## 2. Hardware context (and why it drives the architecture)
+
+| Resource | Reality | Consequence |
+|---|---|---|
+| RAM | **~414 MB** | The real constraint. A 2 GB swapfile is mandatory; never bulk-install heavy toolkits in one apt transaction (OOM — see `install-tools.sh`). |
+| Disk | 32 GB+ cards, base image ~15 GB | "All the room in the world" is **disk, not RAM**. Bundle generously. |
+| Radios | onboard `wlan0`/`wlan1` **+ USB Ralink RT5572** (rt2800usb, monitor/AP/injection capable) | The CZ already has the Pineapple's multi-radio topology. This is the enabler for radio roles (§5.1). |
+| I/O | onboard **screen + speaker** | Native on-device alerting (ringtone / on-screen) — the event bus (§5.3) payoff. |
+
+The field box of record is `kali@192.168.1.129` (`m5cz-kali`); see the project
+memory / `docs/DEPLOY-kali-cardputer.md`.
+
+## 3. PineAP 8th-gen capability map vs CZAnanas
+
+Legend: ✅ par-or-better · 🟡 capability present, needs integration/UI · 🔴 gap.
+
+| PineAP pillar | What it does | CZAnanas coverage | Status |
+|---|---|---|---|
+| **Rogue AP + "Impersonate All"** | Answer probe requests for any ESSID (karma) | `karma`, `mana`, `hostapd-mana` (installed) | ✅ |
+| **SSID Impersonation Pool** | Harvest probed SSIDs; beacon the pool as lures | `mana` (harvest/beacon), `mdk3` (beacon flood) — no pool-management UI | 🟡 |
+| **Recon** | Real-time RF map of APs + their clients | `kismet` (engine), `hopper` (channel hop) — no single pane | 🟡 |
+| **Clients** | List / track / deauth clients | `kismet`, `stalker` (presence), `devicefinder` (DF), `mdk3 -d` | 🟡 |
+| **Precision Scope Filtering** | Client-MAC **and** SSID allow/deny so engagement only touches in-scope targets (collateral-damage prevention) | `mgmt` = hostapd station (client-MAC) whitelist/blacklist only; **per-module, client-side, not centrally enforced** | 🟡→🔴 (see §5.2) |
+| **Handshakes** | WPA handshake + PMKID + WPA-Enterprise credential capture | **Solved at OS layer by `wifite3`** (→ `.hc22000`, offline GPU crack). No in-UI module. | ✅ (external) |
+| **Evil Portal** | Captive portal, templates, capture | `captive`, `phishing`, `fruitydns`, `fruityproxy` | ✅ |
+| **Deauth** | Client deauthentication | `mdk3 -d` | ✅ (UI thin) |
+| **Real-Time Event Alerting** | Passive airspace watcher → match activity → fire Bash payload → notify (ringtone / on-screen) | detectors exist (`detectdeauth`, `detectrogue`, kismet alerts); no event→action→notify pipeline | 🟡 (see §5.3) |
+| **Logging / Campaigns / Cabinet** | Event log, reporting, file mgmt | per-module logs only | 🟡 |
+
+### Honest bottom line
+
+CZAnanas is **already at or past parity** on rogue-AP/karma, evil-portal,
+DNS-spoof, and deauth; it **exceeds** the Pineapple with a genuine **WIDS** side;
+and the one real *capability* gap (handshake/PMKID/crack) is **already solved** on
+the CZ by `wifite3`. Everything remaining is **glue over existing capability** or
+**platform plumbing** — not new attack modules.
+
+## 4. The wifite3 situation (solved, with a caveat)
+
+`wifite3` (3rd-gen wifite) already runs well on the CZ and owns the full capture
+→ crack loop: it **blacklists the kernel Wi-Fi module and takes userspace control**
+of the adapter for monitoring/injection, captures handshakes/PMKID, and exports
+`.hc22000` (hashcat mode 22000) for offline GPU cracking. Proven end-to-end
+against a lab network.
+
+The *interesting* part is the **blacklist-and-re-plug** dance: wifite3 demands
+**exclusive, kernel-unmanaged control of a radio**. That is fundamentally
+incompatible with the PineAP/mana stack wanting the same radio for an AP at the
+same time. **One radio = one mode.** This is the problem §5.1 exists to solve.
+
+Consequences:
+- A **wifite3 on-screen UI** (separate effort) is the right first target: it's
+  local and does not care if the attack radio drops and re-enumerates.
+- A **wifite3 web plugin** is harder and is **gated on radio roles (§5.1)**:
+  if capture ran on the same radio carrying the management session, launching it
+  would sever the link driving it. Feasible only once management is pinned to a
+  different radio than the one wifite3 grabs.
+
+## 5. Platform primitives
+
+Three primitives keep falling out of the parity features. Build these first;
+the PineAP-style features then become *configuration on a platform* rather than
+one-off modules.
+
+### 5.1 Radio roles (adapter arbitration)
+
+A single, enforced notion of **which adapter is doing what**:
+
+- **Management** — the link the web UI / operator session rides on. Pin to an
+  onboard radio (`wlan0`/`wlan1`) so it is never disrupted by attack activity.
+- **Attack / AP** — the rogue-AP / karma / deauth surface.
+- **Capture / monitor** — handed exclusively to the active capture tool
+  (`wifite3`, kismet monitor, airodump), hot-swappable, may blacklist/re-plug.
+
+Rules: one owner per radio at a time; a module must *acquire* its radio role and
+is refused if the radio is held by another mode. This is how CZAnanas gets the
+Pineapple's mgmt/attack/monitor separation out of the hardware it already has,
+and it is the precondition for the wifite3 web plugin.
+
+### 5.2 Engagement scope (fail-closed, enforced everywhere)
+
+**The most important control in the whole system.** A single **engagement
+scope** = client-MAC allow/deny **and** SSID allow/deny, **default-deny**, that
+**every offensive module consults before it acts**:
+
+- `karma`/`mana` will not answer a probe or beacon at an out-of-scope SSID/client.
+- `mdk3` will not deauth anything outside the scope.
+- the portal will not serve out-of-scope clients.
+
+Why this is a hard requirement, not a feature:
+- **Collateral-damage prevention** — a karma lure must not grab a bystander's
+  phone. On a public RF medium this is the line between an authorized test and
+  an offense.
+- **Evidence of scope adherence** — the scope + per-action logs are the
+  operator's proof that an engagement stayed in bounds.
+
+Today only `mgmt` does client-MAC ACL, per-module. The gap is **central
+enforcement** and the **SSID dimension**. CZAnanas must not ship an offensive
+action path that can fire outside the scope object.
+
+### 5.3 Event bus (detect → match → act → notify)
+
+Decompose "Real-Time Event Alerting" into a reusable pipeline:
+
+- **Detectors** publish events — CZAnanas's WIDS edge: `detectdeauth`,
+  `detectrogue`, kismet alerts, "target MAC seen," "scoped SSID probed."
+- **Rules** match events (and honor §5.2 scope).
+- **Actions** run (a Bash payload, start/stop a module, capture).
+- **Notifications** surface on the CZ's native **screen + speaker**
+  (ringtone / on-screen), plus the web UI and logs.
+
+This is where the WIDS differentiator and the onboard hardware converge into
+something the Pineapple markets but CZAnanas can do better, because it has real
+detectors feeding it.
+
+## 6. Safety & authorized-use stance
+
+CZAnanas is a **dual-use** tool for **authorized** work only: employer-sanctioned
+attack-surface audits, lab validation, and defensive WIDS monitoring. The design
+encodes that stance rather than relying on operator discipline:
+
+- **Fail-closed engagement scope (§5.2) is mandatory** on every offensive path.
+  Default-deny; no global "attack everything" mode that bypasses it.
+- **Everything offensive is logged** with enough detail to reconstruct what was
+  touched and prove scope adherence.
+- **WIDS/defensive capabilities carry no such restriction** — passive listening
+  is always available.
+- Secrets/defaults (`api_token`, admin hash, device IPs) are scrubbed before any
+  public commit; the web UI ships without a guessable default (random install
+  password + forced change — #3).
+
+## 7. Roadmap / sequencing
+
+**Platform first (the three primitives), then features as configuration.**
+
+1. **Engagement scope object (§5.2)** — highest priority; it is the safety
+   backbone and a parity feature (Precision Scope Filtering). Central, fail-closed,
+   client+SSID. Retrofit `karma`/`mana`/`mdk3`/portal to consult it.
+2. **Radio roles (§5.1)** — unblocks clean coexistence and the wifite3 web plugin.
+3. **Event bus (§5.3)** — wraps the existing WIDS detectors; wire screen/speaker.
+4. **Recon + Clients dashboard** — one pane over the kismet data already produced.
+5. **SSID pool management UI** — orchestrate what `mana`/`mdk3` already do.
+6. **SSID filter** — extend `mgmt` (client-MAC today) with the SSID dimension;
+   folds into the scope object (#1).
+7. **Logging / reporting polish.**
+
+Explicitly **not** rebuilt: handshake/PMKID/crack (owned by `wifite3`). A CZAnanas
+wifite3 web plugin is optional and comes **after** radio roles.
+
+## 8. Related work / tracking
+
+- **#1** — project direction / hard-fork epic.
+- **#10** — modernize vendored modules for current tool versions (bettercap 2.x,
+  karma/mana → `hostapd-mana` wiring, nginx-module php-fpm paths, etc.).
+- **#2** — reduce the web-as-root sudo/exec surface (the allowlist refactor).
+- `docs/DEPLOY-kali-cardputer.md` — field deployment procedure.
+- `install-tools.sh` — on-demand, memory-safe backend toolchain install.
+
+## 9. Open questions
+
+- Is the wifite3 on-screen UI a **separate repo**, or should CZAnanas be aware of
+  it (shared radio-role arbitration, shared scope object)?
+- Scope object format/scope-sharing between CZAnanas and external tools (wifite3,
+  kismet) — one source of truth, or per-tool?
+- Does the Pager's 8th-gen PineAP add anything beyond the Mark VII pillars above
+  worth a doc-by-doc checklist?
