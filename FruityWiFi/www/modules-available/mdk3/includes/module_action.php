@@ -17,7 +17,7 @@
 */ 
 ?>
 <?php
-//include "../login_check.php";
+include "../../../login_check.php";
 include "../../../config/config.php";
 include "../_info_.php";
 include "../../../functions.php";
@@ -26,16 +26,16 @@ include "options_config.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_GET["service"], "../msg.php", $regex_extra);
-    regex_standard($_GET["action"], "../msg.php", $regex_extra);
-    regex_standard($_GET["page"], "../msg.php", $regex_extra);
-    regex_standard($_GET["install"], "../msg.php", $regex_extra);
+    regex_standard($_GET["service"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["action"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["page"] ?? "", "../msg.php", $regex_extra);
+    regex_standard($_GET["install"] ?? "", "../msg.php", $regex_extra);
 }
 
-$service = $_GET['service'];
-$action = $_GET['action'];
-$page = $_GET['page'];
-$install = $_GET['install'];
+$service = $_GET['service'] ?? "";
+$action = $_GET['action'] ?? "";
+$page = $_GET['page'] ?? "";
+$install = $_GET['install'] ?? "";
 
 if($service != "") {
     
@@ -53,10 +53,15 @@ if($service != "") {
     */    
     
     if ($action == "start") {
-        
-        // START MONITOR MODE (mon0)
-        start_monitor_mode($io_in_iface_extra);
-        
+
+        // Put the attack radio into monitor mode. It is a dedicated,
+        // NM-unmanaged radio (radio roles, docs/DESIGN-czananas.md); mdk3 then
+        // runs on it directly (the old hardcoded "mon0" no longer exists on
+        // modern Kali -- airmon makes <iface>mon).
+        $exec = "rfkill unblock wifi; ip link set $mod_mdk3_iface down; "
+              . "iw dev $mod_mdk3_iface set type monitor; ip link set $mod_mdk3_iface up";
+        exec_fruitywifi($exec);
+
         // COPY LOG
         $exec = "$bin_cp $mod_logs logs/".gmdate("Ymd-H-i-s").".log";
         //exec("$bin_danger \"$exec\"", $dump); //DEPRECATED
@@ -112,14 +117,18 @@ if($service != "") {
 
         }
         
-        $exec = "$bin_mdk3 mon0 $mode $options >> $mod_logs &";
-        //exec("$bin_danger \"$exec\"" ); //DEPRECATED
+        $exec = "$bin_mdk3 $mod_mdk3_iface $mode $options >> $mod_logs &";
 	exec_fruitywifi($exec);
-	
+
     } else if($action == "stop") {
         // STOP MODULE
         $exec = "$bin_killall mdk3";
-        //exec("$bin_danger \"$exec\"" ); //DEPRECATED
+	exec_fruitywifi($exec);
+
+        // return the attack radio to managed (neutral) so the AP modules can
+        // take it next; it stays NM-unmanaged.
+        $exec = "ip link set $mod_mdk3_iface down; iw dev $mod_mdk3_iface set type managed; "
+              . "ip link set $mod_mdk3_iface up";
 	exec_fruitywifi($exec);
     }
 
