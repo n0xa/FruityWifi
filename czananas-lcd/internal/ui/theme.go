@@ -43,11 +43,9 @@ var Themes = map[string]Theme{
 	},
 }
 
-// Labels for the five fixed top-level destinations.
-var Labels = [5]string{"ALERTS", "SCRIPTS", "NETWORK", "WIRELESS", "SETTINGS"}
-
-// Marks are placeholder glyphs until the Lucide-style icon sprites land.
-var Marks = [5]string{"!", ">", "#", "~", "*"}
+// Labels for the five fixed top-level destinations. Icons are drawn by
+// drawIcon (glyph.go), indexed the same: bell, terminal, radar, wifi, sliders.
+var Labels = [5]string{"ALERTS", "SCRIPTS", "SCAN", "WIRELESS", "SETTINGS"}
 
 // dim returns c scaled toward black (for un-selected tiles).
 func dim(c color.RGBA, f float64) color.RGBA {

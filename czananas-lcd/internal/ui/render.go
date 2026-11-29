@@ -137,15 +137,15 @@ func drawHexes(c *image.RGBA, t Theme, sel int) {
 		}
 		col := t.Palette[i]
 		if i == sel {
-			// white ring, full-colour fill, mark
+			// white ring, full-colour fill
 			drawHex(c, ox, oy, 0, color.RGBA{0xff, 0xff, 0xff, 0xff})
 			drawHex(c, ox, oy, 3, col)
 		} else {
 			drawHex(c, ox, oy, 3, dim(col, 0.6))
 		}
-		// placeholder mark, centred, in black on the tile
-		mw := textWidth(Marks[i], 2)
-		text(c, ox+(cellW-mw)/2, oy+cellH/2-7, Marks[i], color.RGBA{0, 0, 0, 0xff}, 2)
+		// icon, centred, in dark ink on the tile
+		ink := color.RGBA{0x12, 0x08, 0x1a, 0xff}
+		drawIcon(c, i, ox+cellW/2, oy+cellH/2, 15, ink)
 	}
 }
 
