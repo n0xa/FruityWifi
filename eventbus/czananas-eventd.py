@@ -17,20 +17,15 @@ D-Bus+polkit (§5.4), and screen/speaker notifications.
 Only the gi (PyGObject / Gio) binding is required -- no third-party deps.
 """
 
-import json
-import os
-import time
-
 import gi
 gi.require_version("Gio", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
+from czananas_events import emit
+
 NM = "org.freedesktop.NetworkManager"
 NM_PATH = "/org/freedesktop/NetworkManager"
-
-FEED_DIR = os.environ.get("CZ_EVENT_DIR", "/run/czananas")
-FEED = os.path.join(FEED_DIR, "events.jsonl")
 
 # org.freedesktop.NetworkManager.Device NMDeviceState
 NM_DEVICE_STATES = {
@@ -39,20 +34,6 @@ NM_DEVICE_STATES = {
     80: "ip-check", 90: "secondaries", 100: "activated",
     110: "deactivating", 120: "failed",
 }
-
-
-def emit(evt):
-    """Normalize + publish one event (stdout -> journald, and the JSONL feed)."""
-    evt.setdefault("ts", round(time.time(), 3))
-    evt.setdefault("v", 1)
-    line = json.dumps(evt, separators=(",", ":"), ensure_ascii=False)
-    print(line, flush=True)
-    try:
-        os.makedirs(FEED_DIR, exist_ok=True)
-        with open(FEED, "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
-    except OSError:
-        pass  # the feed is best-effort; stdout/journald is the source of truth
 
 
 def _ssid_to_str(ay):

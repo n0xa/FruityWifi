@@ -20,10 +20,15 @@ model, to:
 Types so far: `eventd.start`, `device.added`, `device.removed`, `device.state`,
 `ap.seen`.
 
+## Adapters (lift non-D-Bus producers onto the bus)
+- **kismet** — `kismet-adapter.py` (built): polls kismet's REST API, republishes
+  its **alerts** (WIDS: deauth floods, rogue APs, ...) as `kismet.alert` and a
+  `kismet.status` heartbeat. Creds via `KISMET_USER`/`KISMET_PASS` or
+  `KISMET_APIKEY` (see `kismet-adapter.service` / `/etc/czananas/kismet-adapter.env`).
+- TODO: bettercap (`events.stream`), the WIDS detectors (`detectdeauth`/
+  `detectrogue`), rfkill (netlink).
+
 ## Roadmap (not built yet)
-- **Adapters** that lift non-D-Bus producers onto the bus: kismet (websocket/REST),
-  bettercap (`events.stream`), the WIDS detectors (`detectdeauth`/`detectrogue`),
-  rfkill (netlink).
 - **Rules** that match events and honour the §5.2 engagement scope.
 - **Actions** over D-Bus + polkit (§5.4) — e.g. deauth-detected → scoped response.
 - **Notifications** on the onboard screen + speaker, and the web SSE feed.
