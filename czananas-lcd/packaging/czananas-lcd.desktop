@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CZAnanas
+Comment=CZAnanas wireless field console (LCD)
+Exec=/usr/local/bin/czananas-lcd
+Icon=share/images/czananas-lcd.png
+Terminal=false
+Categories=Utility;
+StartupNotify=false
