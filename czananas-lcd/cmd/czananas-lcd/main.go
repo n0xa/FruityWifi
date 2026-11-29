@@ -18,10 +18,19 @@ import (
 	"time"
 
 	"czananas-lcd/internal/fb"
+	"czananas-lcd/internal/feed"
 	"czananas-lcd/internal/input"
 	"czananas-lcd/internal/sysinfo"
 	"czananas-lcd/internal/ui"
 )
+
+// screens
+const (
+	scrHome = iota
+	scrAlerts
+)
+
+const maxAlerts = 200
 
 // themeOrder is the cycle order for the theme key.
 var themeOrder = []string{"synthwave", "terminal", "nightcity", "holo"}
@@ -63,11 +72,31 @@ func main() {
 	}
 	defer panel.Close()
 
+	// Event feed: backfill recent alerts, then poll for new ones.
+	tailer, alerts := feed.Open(feed.DefaultPath, maxAlerts)
+	reverse(alerts) // newest-first
+
 	selIdx := *sel
+	screen := scrHome
+	scroll := 0
+	var toast string
+	var toastUntil time.Time
+
 	draw := func() {
 		b := sysinfo.Battery()
 		bar := ui.Bar{Clock: sysinfo.Clock(), Batt: b.Percent, BattOK: b.Present, Charging: b.Charging}
-		panel.Blit(ui.Home(ui.Themes[themeOrder[ti]], selIdx, bar))
+		t := ui.Themes[themeOrder[ti]]
+		var frame *image.RGBA
+		switch screen {
+		case scrAlerts:
+			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
+		default:
+			frame = ui.Home(t, selIdx, bar)
+			if toast != "" && time.Now().Before(toastUntil) {
+				ui.DrawToast(frame, t, toast)
+			}
+		}
+		panel.Blit(frame)
 	}
 	draw()
 
@@ -86,8 +115,7 @@ func main() {
 	}
 
 	keys := kbd.Events(logfn)
-	// Refresh the clock/battery periodically even without a keypress.
-	tick := time.NewTicker(10 * time.Second)
+	tick := time.NewTicker(1 * time.Second) // poll feed + refresh clock/battery
 	defer tick.Stop()
 
 	for {
@@ -96,24 +124,84 @@ func main() {
 			if !ok {
 				return // device closed
 			}
-			switch ev.Code {
-			case input.KeyEsc:
-				return // hand control back to the launcher
-			// Cardputer directional cluster: F/Z/X/C (and Fn+ = arrow codes).
-			case input.KeyF, input.KeyZ, input.KeyUp, input.KeyLeft:
-				selIdx = (selIdx + 4) % 5
-			case input.KeyX, input.KeyC, input.KeyDown, input.KeyRight:
-				selIdx = (selIdx + 1) % 5
-			case input.KeyT:
-				ti = (ti + 1) % len(themeOrder) // preview skins on glass
-			default:
-				continue // Enter/Tab reserved for screens + field nav
+			up := ev.Code == input.KeyF || ev.Code == input.KeyZ || ev.Code == input.KeyUp || ev.Code == input.KeyLeft
+			down := ev.Code == input.KeyX || ev.Code == input.KeyC || ev.Code == input.KeyDown || ev.Code == input.KeyRight
+			switch screen {
+			case scrAlerts:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = scrHome
+				case up:
+					scroll = maxInt(0, scroll-1)
+				case down:
+					scroll++
+				default:
+					continue
+				}
+			default: // scrHome
+				switch {
+				case ev.Code == input.KeyEsc:
+					return // hand control back to the launcher
+				case up:
+					selIdx = (selIdx + 4) % 5
+				case down:
+					selIdx = (selIdx + 1) % 5
+				case ev.Code == input.KeyEnter:
+					if selIdx == 0 { // ALERTS
+						screen, scroll = scrAlerts, 0
+					} else {
+						continue // other screens come next
+					}
+				case ev.Code == input.KeyT:
+					ti = (ti + 1) % len(themeOrder)
+				default:
+					continue
+				}
 			}
 			draw()
 		case <-tick.C:
+			if nw := tailer.Poll(); len(nw) > 0 {
+				reverse(nw)
+				alerts = append(nw, alerts...) // newest-first
+				if len(alerts) > maxAlerts {
+					alerts = alerts[:maxAlerts]
+				}
+				if screen != scrAlerts {
+					toast = nw[0].Msg
+					toastUntil = time.Now().Add(6 * time.Second)
+				} else {
+					scroll = 0 // jump to newest
+				}
+			}
 			draw()
 		}
 	}
+}
+
+func toRows(a []feed.Alert) []ui.AlertRow {
+	rows := make([]ui.AlertRow, len(a))
+	for i, al := range a {
+		rows[i] = ui.AlertRow{
+			Time: time.Unix(int64(al.TS), 0).Format("15:04:05"),
+			Sev:  al.Sev,
+			Msg:  al.Msg,
+			Kind: al.Kind,
+		}
+	}
+	return rows
+}
+
+func reverse(a []feed.Alert) {
+	for i, j := 0, len(a)-1; i < j; i, j = i+1, j-1 {
+		a[i], a[j] = a[j], a[i]
+	}
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 func themeIndex(name string) int {
