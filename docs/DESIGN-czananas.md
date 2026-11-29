@@ -333,6 +333,16 @@ WiGLE. The car icon (scanning + fix) therefore marks when the log is actually
 accumulating uploadable data. Still TODO: a WiGLE export/submit path and
 `.kismet` log-size management (~140 MB/hr).
 
+**Scan controls.** From any Scan tab, **`s`** starts/stops recon capture.
+Because the LCD is unprivileged (§5.4), it can't manage a system unit directly;
+a scoped polkit rule (`eventbus/49-czananas-kismet.rules`, installed to
+`/etc/polkit-1/rules.d/`) lets the **`czconsole`** group start/stop **only**
+`czananas-kismet.service` without a password, so the app commits the radio and
+battery on an operator keypress and nothing broader. On the WAR tab, **`p`**
+masks the coordinate readout ("location hidden") so the rig can be photographed
+without leaking position; fix state and sat count stay visible. Both actions
+confirm with a cyan control toast (distinct from the pink alert toast).
+
 Recon capture runs as **`czananas-kismet.service`** (kismet on wlan1, capturing
 unprivileged via the `kismet_cap_linux_wifi` setcap helper + the `kismet` group).
 It is **on-demand, not boot-enabled**, because recon shares the attack radio

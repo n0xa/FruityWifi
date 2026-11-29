@@ -58,6 +58,7 @@ type ScanData struct {
 	GpsLat    float64
 	GpsLon    float64
 	GpsSats   int
+	HideLoc   bool // mask coordinates (for photographing the rig)
 }
 
 // Scan renders the recon screen for the given view.
@@ -129,10 +130,14 @@ func drawWarView(c *image.RGBA, t Theme, d ScanData) {
 	sats := "sats " + itoa(d.GpsSats)
 	text(c, ScreenW-8-textWidth(sats, 1), gy, sats, dim(t.Text, 0.7), 1)
 	coord := "position unavailable"
-	if d.GpsMode >= 2 {
+	ccol := t.Text
+	switch {
+	case d.HideLoc:
+		coord, ccol = "location hidden  [P]", dim(t.Text, 0.6)
+	case d.GpsMode >= 2:
 		coord = ftoa(d.GpsLat, 5) + ", " + ftoa(d.GpsLon, 5)
 	}
-	text(c, 8, gy+16, coord, t.Text, 1)
+	text(c, 8, gy+16, coord, ccol, 1)
 }
 
 func bigStat(c *image.RGBA, t Theme, cx, y int, num, label string, col color.RGBA) {
@@ -316,7 +321,11 @@ func center2(c *image.RGBA, t Theme, s string, y int) {
 func footerScan(c *image.RGBA, t Theme, view int) {
 	y := ScreenH - 13
 	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
-	text(c, 8, y, "Z/C view  F/X scroll", dim(t.Text, 0.5), 1)
+	left := "S recon  Z/C tab  F/X scroll"
+	if view == ScanWardrive {
+		left = "S recon  Z/C tab  P hide-loc"
+	}
+	text(c, 8, y, left, dim(t.Text, 0.5), 1)
 	hint := "Esc back"
 	text(c, ScreenW-8-textWidth(hint, 1), y, hint, dim(t.Text, 0.5), 1)
 }

@@ -1,0 +1,15 @@
+// CZAnanas polkit rule (docs/DESIGN-czananas.md §5.4/§5.5).
+// Install to /etc/polkit-1/rules.d/49-czananas-kismet.rules.
+//
+// Let a console operator (the `czconsole` group) start/stop the recon capture
+// service from the on-screen app WITHOUT a password -- scoped to exactly that
+// one unit. The unprivileged LCD thus controls recon (and the radio/battery it
+// commits) without any broad sudo/root. Everything else still prompts.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units") {
+        if (action.lookup("unit") == "czananas-kismet.service" &&
+            subject.isInGroup("czconsole")) {
+            return polkit.Result.YES;
+        }
+    }
+});

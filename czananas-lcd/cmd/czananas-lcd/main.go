@@ -16,6 +16,7 @@ import (
 	"image/png"
 	"math"
 	"os"
+	"os/exec"
 	"sort"
 	"time"
 
@@ -125,7 +126,9 @@ func main() {
 	screen := scrHome
 	scroll := 0
 	scanView := ui.ScanAPs
+	hideLoc := false
 	var toast string
+	var toastInfo bool
 	var toastUntil time.Time
 
 	draw := func() {
@@ -160,11 +163,16 @@ func main() {
 				GpsLat:    gps.Lat,
 				GpsLon:    gps.Lon,
 				GpsSats:   gps.Sats,
+				HideLoc:   hideLoc,
 			}
 			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:
 			frame = ui.Home(t, selIdx, bar)
-			if toast != "" && time.Now().Before(toastUntil) {
+		}
+		if toast != "" && time.Now().Before(toastUntil) {
+			if toastInfo {
+				ui.DrawToastInfo(frame, t, toast)
+			} else {
 				ui.DrawToast(frame, t, toast)
 			}
 		}
@@ -227,6 +235,23 @@ func main() {
 					scanView, scroll = (scanView+ui.ScanViews-1)%ui.ScanViews, 0
 				case right:
 					scanView, scroll = (scanView+1)%ui.ScanViews, 0
+				case ev.Code == input.KeyS: // start/stop recon capture
+					if kismetUp() {
+						setKismet(false)
+						toast = "RECON STOPPING"
+					} else {
+						setKismet(true)
+						toast = "RECON STARTING"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(6*time.Second)
+				case ev.Code == input.KeyP && scanView == ui.ScanWardrive:
+					hideLoc = !hideLoc
+					if hideLoc {
+						toast = "LOCATION HIDDEN"
+					} else {
+						toast = "LOCATION SHOWN"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(4*time.Second)
 				default:
 					continue
 				}
@@ -267,7 +292,7 @@ func main() {
 				case scrScan:
 					// stay put
 				default:
-					toast = na
+					toast, toastInfo = na, false
 					toastUntil = time.Now().Add(6 * time.Second)
 				}
 			}
@@ -309,6 +334,19 @@ func apRows(aps map[string]feed.AP) []ui.APRow {
 		rows[i] = ui.APRow{SSID: ap.SSID, BSSID: ap.BSSID, Strength: ap.Strength, Channel: ap.Channel}
 	}
 	return rows
+}
+
+// setKismet starts or stops the recon capture service. The LCD is unprivileged;
+// a scoped polkit rule (49-czananas-kismet.rules) lets the czconsole operator
+// manage just this one unit without a password. Fire-and-forget.
+func setKismet(start bool) {
+	action := "stop"
+	if start {
+		action = "start"
+	}
+	go func() {
+		_ = exec.Command("systemctl", action, "czananas-kismet.service").Run()
+	}()
 }
 
 func devRows(m map[string]feed.Device) []ui.DevRow {

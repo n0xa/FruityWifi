@@ -111,6 +111,16 @@ func DrawToast(dst *image.RGBA, t Theme, msg string) {
 	text(dst, mx, y+5, truncate(msg, (ScreenW-18-mx)/7), color.RGBA{0, 0, 0, 0xff}, 1)
 }
 
+// DrawToastInfo overlays a neutral (cyan) transient banner -- control feedback.
+func DrawToastInfo(dst *image.RGBA, t Theme, msg string) {
+	h := 22
+	y := ScreenH - h - 6
+	bg := blend(t.BG, t.Palette[3], 0.85)
+	fillRect(dst, 6, y, ScreenW-12, h, bg)
+	strokeRect(dst, 6, y, ScreenW-12, h, t.Palette[3])
+	text(dst, 12, y+5, truncate(msg, (ScreenW-24)/7), color.RGBA{0, 0, 0, 0xff}, 1)
+}
+
 func sevColor(t Theme, sev int, kind string) color.RGBA {
 	switch {
 	case sev >= 15 || kind == "error":
