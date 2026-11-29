@@ -14,7 +14,9 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"math"
 	"os"
+	"sort"
 	"time"
 
 	"czananas-lcd/internal/fb"
@@ -28,6 +30,7 @@ import (
 const (
 	scrHome = iota
 	scrAlerts
+	scrScan
 )
 
 const maxAlerts = 200
@@ -72,13 +75,31 @@ func main() {
 	}
 	defer panel.Close()
 
-	// Event feed: backfill recent alerts, then poll for new ones.
-	tailer, alerts := feed.Open(feed.DefaultPath, maxAlerts)
-	reverse(alerts) // newest-first
+	// Event feed: backfill recent events, then poll for new ones.
+	tailer, backfill := feed.Open(feed.DefaultPath, 1500)
+	var alerts []feed.Alert         // newest-first
+	aps := map[string]feed.AP{}     // keyed by BSSID
+	ingest := func(evs []feed.Event) (newAlert string) {
+		for _, ev := range evs {
+			if a, ok := feed.AsAlert(ev); ok {
+				alerts = append([]feed.Alert{a}, alerts...)
+				if len(alerts) > maxAlerts {
+					alerts = alerts[:maxAlerts]
+				}
+				newAlert = a.Msg
+			}
+			if ap, ok := feed.AsAP(ev); ok {
+				aps[ap.BSSID] = ap
+			}
+		}
+		return
+	}
+	ingest(backfill)
 
 	selIdx := *sel
 	screen := scrHome
 	scroll := 0
+	scanView := ui.ScanAPs
 	var toast string
 	var toastUntil time.Time
 
@@ -90,6 +111,9 @@ func main() {
 		switch screen {
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
+		case scrScan:
+			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
+			frame = ui.Scan(t, bar, apRows(aps), scroll, scanView, sweep)
 		default:
 			frame = ui.Home(t, selIdx, bar)
 			if toast != "" && time.Now().Before(toastUntil) {
@@ -115,8 +139,10 @@ func main() {
 	}
 
 	keys := kbd.Events(logfn)
-	tick := time.NewTicker(1 * time.Second) // poll feed + refresh clock/battery
-	defer tick.Stop()
+	poll := time.NewTicker(1 * time.Second)        // feed + clock/battery
+	anim := time.NewTicker(160 * time.Millisecond) // radar sweep on the Scan screen
+	defer poll.Stop()
+	defer anim.Stop()
 
 	for {
 		select {
@@ -124,8 +150,11 @@ func main() {
 			if !ok {
 				return // device closed
 			}
-			up := ev.Code == input.KeyF || ev.Code == input.KeyZ || ev.Code == input.KeyUp || ev.Code == input.KeyLeft
-			down := ev.Code == input.KeyX || ev.Code == input.KeyC || ev.Code == input.KeyDown || ev.Code == input.KeyRight
+			// Directional cluster: F/Z/X/C = up/left/down/right (Fn+ = arrows).
+			up := ev.Code == input.KeyF || ev.Code == input.KeyUp
+			down := ev.Code == input.KeyX || ev.Code == input.KeyDown
+			left := ev.Code == input.KeyZ || ev.Code == input.KeyLeft
+			right := ev.Code == input.KeyC || ev.Code == input.KeyRight
 			switch screen {
 			case scrAlerts:
 				switch {
@@ -138,18 +167,36 @@ func main() {
 				default:
 					continue
 				}
+			case scrScan:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = scrHome
+				case up:
+					scroll = maxInt(0, scroll-1)
+				case down:
+					scroll++
+				case left:
+					scanView, scroll = (scanView+ui.ScanViews-1)%ui.ScanViews, 0
+				case right:
+					scanView, scroll = (scanView+1)%ui.ScanViews, 0
+				default:
+					continue
+				}
 			default: // scrHome
 				switch {
 				case ev.Code == input.KeyEsc:
 					return // hand control back to the launcher
-				case up:
+				case up, left:
 					selIdx = (selIdx + 4) % 5
-				case down:
+				case down, right:
 					selIdx = (selIdx + 1) % 5
 				case ev.Code == input.KeyEnter:
-					if selIdx == 0 { // ALERTS
+					switch selIdx {
+					case 0: // ALERTS
 						screen, scroll = scrAlerts, 0
-					} else {
+					case 2: // SCAN
+						screen, scroll = scrScan, 0
+					default:
 						continue // other screens come next
 					}
 				case ev.Code == input.KeyT:
@@ -159,21 +206,23 @@ func main() {
 				}
 			}
 			draw()
-		case <-tick.C:
-			if nw := tailer.Poll(); len(nw) > 0 {
-				reverse(nw)
-				alerts = append(nw, alerts...) // newest-first
-				if len(alerts) > maxAlerts {
-					alerts = alerts[:maxAlerts]
-				}
-				if screen != scrAlerts {
-					toast = nw[0].Msg
-					toastUntil = time.Now().Add(6 * time.Second)
-				} else {
+		case <-poll.C:
+			if na := ingest(tailer.Poll()); na != "" {
+				switch screen {
+				case scrAlerts:
 					scroll = 0 // jump to newest
+				case scrScan:
+					// stay put
+				default:
+					toast = na
+					toastUntil = time.Now().Add(6 * time.Second)
 				}
 			}
 			draw()
+		case <-anim.C:
+			if screen == scrScan {
+				draw() // animate the sweep
+			}
 		}
 	}
 }
@@ -191,10 +240,22 @@ func toRows(a []feed.Alert) []ui.AlertRow {
 	return rows
 }
 
-func reverse(a []feed.Alert) {
-	for i, j := 0, len(a)-1; i < j; i, j = i+1, j-1 {
-		a[i], a[j] = a[j], a[i]
+func apRows(aps map[string]feed.AP) []ui.APRow {
+	list := make([]feed.AP, 0, len(aps))
+	for _, ap := range aps {
+		list = append(list, ap)
 	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].Strength != list[j].Strength {
+			return list[i].Strength > list[j].Strength // strongest first
+		}
+		return list[i].SSID < list[j].SSID
+	})
+	rows := make([]ui.APRow, len(list))
+	for i, ap := range list {
+		rows[i] = ui.APRow{SSID: ap.SSID, BSSID: ap.BSSID, Strength: ap.Strength, Channel: ap.Channel}
+	}
+	return rows
 }
 
 func maxInt(a, b int) int {

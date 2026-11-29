@@ -146,3 +146,19 @@ func addArc(ra *vector.Rasterizer, cx, cy, r, a0, a1, w float32) {
 
 func cos(a float32) float32 { return float32(math.Cos(float64(a))) }
 func sin(a float32) float32 { return float32(math.Sin(float64(a))) }
+
+// drawRadar paints a small radar scope with the sweep line at `sweep` radians
+// (used as a live indicator in the Scan header).
+func drawRadar(dst *image.RGBA, cx, cy, r int, sweep float64, col color.Color) {
+	b := dst.Bounds()
+	ra := vector.NewRasterizer(b.Dx(), b.Dy())
+	fx, fy, fr := float32(cx), float32(cy), float32(r)
+	w := 0.14 * fr
+	full := float32(2 * math.Pi)
+	ang := float32(sweep)
+	addArc(ra, fx, fy, 0.95*fr, 0, full, w)
+	addSeg(ra, fx, fy, fx+0.95*fr*cos(ang), fy+0.95*fr*sin(ang), w)
+	addDisc(ra, fx, fy, 0.16*fr)
+	addDisc(ra, fx+0.6*fr*cos(ang), fy+0.6*fr*sin(ang), 0.16*fr)
+	ra.Draw(dst, b, image.NewUniform(col), image.Point{})
+}

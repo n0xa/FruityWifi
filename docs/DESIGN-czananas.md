@@ -287,11 +287,32 @@ stays the single source of truth.
 visibly scope-gated), **Scope** (view/edit the engagement scope), **Alerts** (the
 `notify` feed), **System** (radio roles, service health).
 
+**Screens as built.** The home surface is a five-tile hex honeycomb —
+**Alerts**, **Scripts**, **Scan**, **Wireless**, **Settings** — navigated with
+the Cardputer Zero's **F/Z/X/C** directional cluster (also the Fn+FZXC arrow
+keycodes); Enter opens a tile, Esc backs out a screen or exits to AppLaunch.
+Implemented so far: the honeycomb home with a live top bar (clock + bq27220
+battery), **Alerts** (tails the §5.3 feed for `notify`/`kismet.alert`/failure
+events, newest-first, with a toast when one lands off-screen), and **Scan**.
+
+**Scan — a tabbed recon surface.** The **APs** tab is live today from the
+NetworkManager `ap.seen` stream (SSID / BSSID / signal / channel, strongest
+first, deduped by BSSID). Two further tabs switch with **Z/C**: **DEV** and
+**PKT**, both **Kismet-backed** and stubbed ("requires Kismet") until the kismet
+adapter runs. Roadmap for those, sourced from Kismet over the **same §5.3 event
+bus** (the kismet adapter already republishes to the feed — the LCD stays a pure
+display client): **DEV** = all devices including **stations/clients**, not just
+APs, with an APs-only ⇄ all-devices filter; **PKT** = **packet-rate views with a
+per-channel breakdown and time-series graphs** in the spirit of Kismet's own
+device/packet-over-time plots. A small sparkline/bar primitive in the renderer
+covers the graphs.
+
 **Packaging & privilege.** Ships as an **nfpm `.deb`** with its own `.desktop`
 entry, so it appears as a **sibling tile in the stock AppLaunch** (AppLaunch is
 the shared launcher — we don't rebuild one). It runs as the **unprivileged
 desktop user** and holds no caps; all privilege lives behind PHP today and behind
-the §5.4 polkit units at the end state.
+the §5.4 polkit units at the end state. The current build is installed by hand
+(`czananas-lcd/packaging/install.sh`) ahead of the `.deb`.
 
 ## 6. Safety & authorized-use stance
 
