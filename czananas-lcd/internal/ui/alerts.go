@@ -73,19 +73,20 @@ func drawAlertRow(c *image.RGBA, t Theme, y int, r AlertRow) {
 }
 
 func drawScrollbar(c *image.RGBA, t Theme, n, scroll int) {
-	if n <= alRows {
+	drawScrollbarAt(c, t, n, scroll, alListY, alRows*alRowH, alRows)
+}
+
+func drawScrollbarAt(c *image.RGBA, t Theme, n, scroll, top, h, visible int) {
+	if n <= visible {
 		return
 	}
 	x := ScreenW - 4
-	top := alListY
-	h := alRows * alRowH
 	fillRect(c, x, top, 2, h, dim(t.Text, 0.25))
-	// thumb
-	th := h * alRows / n
+	th := h * visible / n
 	if th < 8 {
 		th = 8
 	}
-	ty := top + (h-th)*scroll/maxi(1, n-alRows)
+	ty := top + (h-th)*scroll/maxi(1, n-visible)
 	fillRect(c, x, ty, 2, th, t.Accent)
 }
 

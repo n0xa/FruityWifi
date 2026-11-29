@@ -5,16 +5,8 @@ import (
 	"image/color"
 )
 
-// APRow is one rendered access-point sighting (mapped by the caller from feed).
-type APRow struct {
-	SSID     string
-	BSSID    string
-	Strength int // 0..100
-	Channel  int
-}
-
-// Scan view tabs. Only APs is populated from NetworkManager today; Devices and
-// Packets are Kismet-backed (see docs/DESIGN-czananas.md §5.3 roadmap).
+// Scan view tabs. APs comes from NetworkManager; DEV/PKT are Kismet-backed
+// (docs/DESIGN-czananas.md §5.3/§5.5).
 const (
 	ScanAPs = iota
 	ScanDevices
@@ -24,19 +16,54 @@ const (
 
 var scanTabs = [ScanViews]string{"APs", "DEV", "PKT"}
 
-// Scan renders the recon screen for the given view. sweep animates the header
-// radar; scroll is the top visible row of the list.
-func Scan(t Theme, bar Bar, rows []APRow, scroll, view int, sweep float64) *image.RGBA {
+// APRow is one access point (APs view).
+type APRow struct {
+	SSID     string
+	BSSID    string
+	Strength int // 0..100
+	Channel  int
+}
+
+// DevRow is one Kismet device (DEV view).
+type DevRow struct {
+	Type string // AP | STA | BR | ...
+	Name string
+	MAC  string
+	Chan int
+	Sig  int // dBm
+	Pkts int
+}
+
+// PktChanRow is one per-channel packet count (PKT view).
+type PktChanRow struct {
+	Ch   int
+	Pkts int
+}
+
+// ScanData bundles everything the Scan screen can show.
+type ScanData struct {
+	APs      []APRow
+	Devices  []DevRow
+	Rate     int // pkts/sec
+	DevCount int
+	Channels []PktChanRow
+	History  []int // recent pkts/sec, oldest..newest (sparkline)
+	KismetUp bool
+}
+
+// Scan renders the recon screen for the given view.
+func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.RGBA {
 	c := image.NewRGBA(image.Rect(0, 0, ScreenW, ScreenH))
 	drawBackground(c, t)
 	drawTopBar(c, t, bar)
 
 	// header: title, view tabs, live radar
 	text(c, 8, alHdrY, "SCAN", t.Palette[2], 1)
+	counts := [ScanViews]int{len(d.APs), len(d.Devices), d.Rate}
 	tx := 8 + textWidth("SCAN  ", 1)
 	for i, lab := range scanTabs {
-		if i == ScanAPs && view == ScanAPs {
-			lab += " " + itoa(len(rows))
+		if i == view {
+			lab += " " + itoa(counts[i])
 		}
 		col := dim(t.Text, 0.4)
 		if i == view {
@@ -52,49 +79,90 @@ func Scan(t Theme, bar Bar, rows []APRow, scroll, view int, sweep float64) *imag
 	drawRadar(c, ScreenW-18, alHdrY+4, 8, sweep, t.Palette[2])
 	fillRect(c, 8, alHdrY+15, ScreenW-16, 1, dim(t.Accent, 0.5))
 
-	if view != ScanAPs {
-		text(c, (ScreenW-textWidth("REQUIRES KISMET", 1))/2, 74, "REQUIRES KISMET", dim(t.Text, 0.7), 1)
-		sub := "device & packet recon"
-		text(c, (ScreenW-textWidth(sub, 1))/2, 92, sub, dim(t.Text, 0.4), 1)
-		footerScan(c, t)
-		return c
+	switch view {
+	case ScanDevices:
+		drawDevView(c, t, d, scroll)
+	case ScanPackets:
+		drawPktView(c, t, d, scroll)
+	default:
+		drawAPView(c, t, d.APs, scroll)
 	}
-
-	if len(rows) == 0 {
-		text(c, (ScreenW-textWidth("SCANNING", 2))/2, 80, "SCANNING", dim(t.Text, 0.7), 2)
-		footerScan(c, t)
-		return c
-	}
-
-	if scroll < 0 {
-		scroll = 0
-	}
-	if scroll > len(rows)-1 {
-		scroll = len(rows) - 1
-	}
-	for i := 0; i < alRows; i++ {
-		idx := scroll + i
-		if idx >= len(rows) {
-			break
-		}
-		drawAPRow(c, t, alListY+i*alRowH, rows[idx])
-	}
-	drawScrollbar(c, t, len(rows), scroll)
-	footerScan(c, t)
+	footerScan(c, t, view)
 	return c
 }
 
-func footerScan(c *image.RGBA, t Theme) {
-	y := ScreenH - 13
-	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
-	text(c, 8, y, "Z/C view  F/X scroll", dim(t.Text, 0.5), 1)
-	hint := "Esc back"
-	text(c, ScreenW-8-textWidth(hint, 1), y, hint, dim(t.Text, 0.5), 1)
+func drawAPView(c *image.RGBA, t Theme, rows []APRow, scroll int) {
+	if len(rows) == 0 {
+		center2(c, t, "SCANNING", 80)
+		return
+	}
+	scroll = clampScroll(scroll, len(rows))
+	for i := 0; i < alRows && scroll+i < len(rows); i++ {
+		drawAPRow(c, t, alListY+i*alRowH, rows[scroll+i])
+	}
+	drawScrollbar(c, t, len(rows), scroll)
+}
+
+func drawDevView(c *image.RGBA, t Theme, d ScanData, scroll int) {
+	if !d.KismetUp {
+		kismetStub(c, t)
+		return
+	}
+	if len(d.Devices) == 0 {
+		center2(c, t, "NO DEVICES", 80)
+		return
+	}
+	scroll = clampScroll(scroll, len(d.Devices))
+	for i := 0; i < alRows && scroll+i < len(d.Devices); i++ {
+		drawDevRow(c, t, alListY+i*alRowH, d.Devices[scroll+i])
+	}
+	drawScrollbar(c, t, len(d.Devices), scroll)
+}
+
+func drawPktView(c *image.RGBA, t Theme, d ScanData, scroll int) {
+	if !d.KismetUp {
+		kismetStub(c, t)
+		return
+	}
+	y := barH + 22
+	// headline: rate + device count
+	text(c, 8, y, itoa(d.Rate), t.Palette[2], 2)
+	text(c, 8+textWidth(itoa(d.Rate), 2)+4, y+7, "pkts/s", dim(t.Text, 0.7), 1)
+	dc := itoa(d.DevCount) + " dev"
+	text(c, ScreenW-8-textWidth(dc, 1), y+7, dc, dim(t.Text, 0.7), 1)
+	// sparkline of recent rate
+	drawSparkline(c, 8, y+24, ScreenW-16, 16, d.History, t.Palette[2])
+	// per-channel bars
+	by := y + 46
+	maxP := 1
+	for _, ch := range d.Channels {
+		if ch.Pkts > maxP {
+			maxP = ch.Pkts
+		}
+	}
+	rowH := 13
+	vis := (ScreenH - 14 - by) / rowH
+	scroll = clampScroll(scroll, len(d.Channels))
+	for i := 0; i < vis && scroll+i < len(d.Channels); i++ {
+		ch := d.Channels[scroll+i]
+		ry := by + i*rowH
+		lbl := "c" + itoa(ch.Ch)
+		text(c, 8, ry, lbl, dim(t.Text, 0.8), 1)
+		bx := 8 + textWidth("c149 ", 1)
+		bw := ScreenW - 8 - 44 - bx
+		fillRect(c, bx, ry, bw, 7, dim(t.Text, 0.12))
+		w := bw * ch.Pkts / maxP
+		fillRect(c, bx, ry, w, 7, t.Palette[2])
+		v := itoa(ch.Pkts)
+		text(c, ScreenW-8-textWidth(v, 1), ry, v, dim(t.Text, 0.7), 1)
+	}
+	if len(d.Channels) > vis {
+		drawScrollbarAt(c, t, len(d.Channels), scroll, by, vis*rowH, vis)
+	}
 }
 
 func drawAPRow(c *image.RGBA, t Theme, y int, r APRow) {
 	col := sigColor(t, r.Strength)
-	// signal bars (1..4 by strength), coloured
 	bars := r.Strength/25 + 1
 	if bars > 4 {
 		bars = 4
@@ -118,14 +186,101 @@ func drawAPRow(c *image.RGBA, t Theme, y int, r APRow) {
 	text(c, ScreenW-12-textWidth(s, 1), y, s, col, 1)
 }
 
-// sigColor: strong = good (cyan), mid = orange, weak = red.
+func drawDevRow(c *image.RGBA, t Theme, y int, r DevRow) {
+	tc := typeColor(t, r.Type)
+	text(c, 6, y, r.Type, tc, 1)
+	name := r.Name
+	if name == "" {
+		name = r.MAC
+	}
+	text(c, 36, y, truncate(name, 18), t.Text, 1)
+	ch := "--"
+	if r.Chan > 0 {
+		ch = "c" + itoa(r.Chan)
+	}
+	text(c, 172, y, ch, dim(t.Text, 0.7), 1)
+	if r.Sig != 0 {
+		sg := itoa(r.Sig)
+		text(c, 200, y, sg, dim(t.Text, 0.6), 1)
+	}
+	p := itoa(r.Pkts)
+	text(c, ScreenW-12-textWidth(p, 1), y, p, dim(t.Text, 0.75), 1)
+}
+
+func drawSparkline(c *image.RGBA, x, y, w, h int, data []int, col color.RGBA) {
+	fillRect(c, x, y, w, h, dim(col, 0.10))
+	if len(data) == 0 {
+		return
+	}
+	maxV := 1
+	for _, v := range data {
+		if v > maxV {
+			maxV = v
+		}
+	}
+	n := len(data)
+	start := 0
+	if n > w {
+		start = n - w // show the most recent w samples
+	}
+	for i := start; i < n; i++ {
+		bh := data[i] * h / maxV
+		if bh < 1 && data[i] > 0 {
+			bh = 1
+		}
+		fillRect(c, x+(i-start), y+h-bh, 1, bh, col)
+	}
+}
+
+func kismetStub(c *image.RGBA, t Theme) {
+	text(c, (ScreenW-textWidth("REQUIRES KISMET", 1))/2, 74, "REQUIRES KISMET", dim(t.Text, 0.7), 1)
+	sub := "start kismet recon capture"
+	text(c, (ScreenW-textWidth(sub, 1))/2, 92, sub, dim(t.Text, 0.4), 1)
+}
+
+func center2(c *image.RGBA, t Theme, s string, y int) {
+	text(c, (ScreenW-textWidth(s, 2))/2, y, s, dim(t.Text, 0.7), 2)
+}
+
+func footerScan(c *image.RGBA, t Theme, view int) {
+	y := ScreenH - 13
+	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
+	text(c, 8, y, "Z/C view  F/X scroll", dim(t.Text, 0.5), 1)
+	hint := "Esc back"
+	text(c, ScreenW-8-textWidth(hint, 1), y, hint, dim(t.Text, 0.5), 1)
+}
+
+func clampScroll(scroll, n int) int {
+	if scroll < 0 || n == 0 {
+		return 0
+	}
+	if scroll > n-1 {
+		return n - 1
+	}
+	return scroll
+}
+
+// sigColor: strong = cyan, mid = orange, weak = red (0..100 quality).
 func sigColor(t Theme, strength int) color.RGBA {
 	switch {
 	case strength >= 60:
-		return t.Palette[3] // cyan
+		return t.Palette[3]
 	case strength >= 30:
-		return rgb(0xff9f1c) // orange
+		return rgb(0xff9f1c)
 	default:
-		return rgb(0xff3b30) // red
+		return rgb(0xff3b30)
+	}
+}
+
+func typeColor(t Theme, dtype string) color.RGBA {
+	switch dtype {
+	case "AP":
+		return t.Palette[0]
+	case "STA":
+		return t.Palette[3]
+	case "BR", "WDS":
+		return rgb(0xff9f1c)
+	default:
+		return dim(t.Text, 0.6)
 	}
 }

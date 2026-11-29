@@ -1,0 +1,22 @@
+[Unit]
+Description=CZAnanas recon capture (kismet) on wlan1
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=network.target
+# NOT enabled by default: recon shares the attack radio (wlan1), so it's an
+# on-demand mode -- `systemctl start czananas-kismet` to begin capture. The
+# kismet-adapter picks it up on the REST API automatically once it's up.
+
+[Service]
+Type=simple
+# Runs as the operator account; capture needs no root (kismet_cap_linux_wifi is
+# installed setcap cap_net_admin,cap_net_raw and group kismet, and kali is in it).
+# REST auth lives in ~/.kismet/kismet_httpd.conf (user czananas), shared with the
+# adapter via /etc/czananas/kismet-adapter.env.
+User=kali
+WorkingDirectory=/home/kali/kismet-logs
+ExecStart=/usr/bin/kismet --no-ncurses -c wlan1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

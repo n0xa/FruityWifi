@@ -42,6 +42,33 @@ type AP struct {
 	TS       float64 // last seen
 }
 
+// Device is one Kismet device sighting (Scan DEV view).
+type Device struct {
+	MAC   string
+	Name  string
+	DType string // AP | STA | BR | DEV | ADH | WDS | ?
+	Chan  int
+	Sig   int // dBm (0 = unknown)
+	Pkts  int
+	TS    float64 // last seen
+}
+
+// PktChan is a per-channel packet count (last 60s).
+type PktChan struct {
+	Ch   int
+	Pkts int
+	Rate int
+}
+
+// PktStats is a Kismet packet-rate snapshot (Scan PKT view).
+type PktStats struct {
+	Rate     int // pkts/sec (avg over last minute)
+	Total60  int // packets in the last 60s
+	Devices  int
+	Channels []PktChan
+	TS       float64
+}
+
 // Tailer follows the feed from a byte offset.
 type Tailer struct {
 	path string
@@ -116,6 +143,55 @@ func AsAP(ev Event) (AP, bool) {
 		return AP{}, false
 	}
 	return ap, true
+}
+
+// AsDevice distils a device.seen event into a Device sighting.
+func AsDevice(ev Event) (Device, bool) {
+	if ev.Type != "device.seen" {
+		return Device{}, false
+	}
+	m := ev.Raw
+	mac := str(m["mac"])
+	if mac == "" {
+		return Device{}, false
+	}
+	return Device{
+		MAC:   mac,
+		Name:  str(m["name"]),
+		DType: str(m["dtype"]),
+		Chan:  int(toF(m["chan"])),
+		Sig:   int(toF(m["sig"])),
+		Pkts:  int(toF(m["pkts"])),
+		TS:    ev.TS,
+	}, true
+}
+
+// AsPktStats distils a packet.stats event into a PktStats snapshot.
+func AsPktStats(ev Event) (PktStats, bool) {
+	if ev.Type != "packet.stats" {
+		return PktStats{}, false
+	}
+	m := ev.Raw
+	p := PktStats{
+		Rate:    int(toF(m["rate"])),
+		Total60: int(toF(m["total60"])),
+		Devices: int(toF(m["devices"])),
+		TS:      ev.TS,
+	}
+	if raw, ok := m["channels"].([]any); ok {
+		for _, c := range raw {
+			cm, ok := c.(map[string]any)
+			if !ok {
+				continue
+			}
+			p.Channels = append(p.Channels, PktChan{
+				Ch:   int(toF(cm["ch"])),
+				Pkts: int(toF(cm["pkts"])),
+				Rate: int(toF(cm["rate"])),
+			})
+		}
+	}
+	return p, true
 }
 
 // FreqToChan maps a centre frequency (MHz) to a Wi-Fi channel number.

@@ -295,17 +295,35 @@ Implemented so far: the honeycomb home with a live top bar (clock + bq27220
 battery), **Alerts** (tails the §5.3 feed for `notify`/`kismet.alert`/failure
 events, newest-first, with a toast when one lands off-screen), and **Scan**.
 
-**Scan — a tabbed recon surface.** The **APs** tab is live today from the
-NetworkManager `ap.seen` stream (SSID / BSSID / signal / channel, strongest
-first, deduped by BSSID). Two further tabs switch with **Z/C**: **DEV** and
-**PKT**, both **Kismet-backed** and stubbed ("requires Kismet") until the kismet
-adapter runs. Roadmap for those, sourced from Kismet over the **same §5.3 event
-bus** (the kismet adapter already republishes to the feed — the LCD stays a pure
-display client): **DEV** = all devices including **stations/clients**, not just
-APs, with an APs-only ⇄ all-devices filter; **PKT** = **packet-rate views with a
-per-channel breakdown and time-series graphs** in the spirit of Kismet's own
-device/packet-over-time plots. A small sparkline/bar primitive in the renderer
-covers the graphs.
+**Scan — a tabbed recon surface.** Three tabs switch with **Z/C**: **APs**,
+**DEV**, **PKT**. **APs** is live from the NetworkManager `ap.seen` stream (SSID
+/ BSSID / signal / channel, strongest first, deduped by BSSID) and needs no
+Kismet. **DEV** and **PKT** are **Kismet-backed** over the **same §5.3 event
+bus** — the LCD stays a pure display client:
+
+- **DEV** — all devices Kismet sees, **APs and stations/clients** (type-tagged
+  AP/STA/BR/…), most-recently-seen first, with channel, signal (dBm) and packet
+  count. The kismet adapter republishes `device.seen` events.
+- **PKT** — a packet dashboard: aggregate pkts/sec, device count, a **rate
+  sparkline**, and a **per-channel breakdown** bar chart. The adapter emits
+  `packet.stats` (rate + per-channel `packets_rrd` counts) each poll; the LCD
+  accumulates the rate history for the sparkline. **PKT is the default Scan view
+  once Kismet is live** (the LCD flags Kismet up when a `packet.stats`/
+  `device.seen` arrived in the last 20 s; otherwise it opens on APs and DEV/PKT
+  show "requires Kismet").
+
+Recon capture runs as **`czananas-kismet.service`** (kismet on wlan1, capturing
+unprivileged via the `kismet_cap_linux_wifi` setcap helper + the `kismet` group).
+It is **on-demand, not boot-enabled**, because recon shares the attack radio
+(wlan1) — `systemctl start czananas-kismet` begins a recon session. REST creds
+live in `~/.kismet/kismet_httpd.conf` (shared with the adapter via
+`/etc/czananas/kismet-adapter.env`).
+
+Still open: `device.seen` is high-volume in a busy RF environment (tens/s), and
+the §5.3 feed on tmpfs has **no rotation yet** — a feed size cap / rotation in
+`czananas-eventd` is the next event-bus task before long recon sessions. Roadmap
+for Scan itself: an APs-only ⇄ all-devices filter on DEV, and a longer-history /
+per-channel time-series on PKT.
 
 **Packaging & privilege.** Ships as an **nfpm `.deb`** with its own `.desktop`
 entry, so it appears as a **sibling tile in the stock AppLaunch** (AppLaunch is

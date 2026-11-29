@@ -77,8 +77,12 @@ func main() {
 
 	// Event feed: backfill recent events, then poll for new ones.
 	tailer, backfill := feed.Open(feed.DefaultPath, 1500)
-	var alerts []feed.Alert         // newest-first
-	aps := map[string]feed.AP{}     // keyed by BSSID
+	var alerts []feed.Alert             // newest-first
+	aps := map[string]feed.AP{}         // keyed by BSSID
+	devices := map[string]feed.Device{} // keyed by MAC (Kismet)
+	var pkt feed.PktStats
+	var rateHist []int
+	var lastKismetTS float64
 	ingest := func(evs []feed.Event) (newAlert string) {
 		for _, ev := range evs {
 			if a, ok := feed.AsAlert(ev); ok {
@@ -91,10 +95,27 @@ func main() {
 			if ap, ok := feed.AsAP(ev); ok {
 				aps[ap.BSSID] = ap
 			}
+			if dv, ok := feed.AsDevice(ev); ok {
+				devices[dv.MAC] = dv
+				if ev.TS > lastKismetTS {
+					lastKismetTS = ev.TS
+				}
+			}
+			if ps, ok := feed.AsPktStats(ev); ok {
+				pkt = ps
+				rateHist = append(rateHist, ps.Rate)
+				if len(rateHist) > 240 {
+					rateHist = rateHist[len(rateHist)-240:]
+				}
+				if ev.TS > lastKismetTS {
+					lastKismetTS = ev.TS
+				}
+			}
 		}
 		return
 	}
 	ingest(backfill)
+	kismetUp := func() bool { return float64(time.Now().Unix())-lastKismetTS < 20 }
 
 	selIdx := *sel
 	screen := scrHome
@@ -113,7 +134,16 @@ func main() {
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
 			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
-			frame = ui.Scan(t, bar, apRows(aps), scroll, scanView, sweep)
+			sd := ui.ScanData{
+				APs:      apRows(aps),
+				Devices:  devRows(devices),
+				Rate:     pkt.Rate,
+				DevCount: pkt.Devices,
+				Channels: chanRows(pkt.Channels),
+				History:  rateHist,
+				KismetUp: kismetUp(),
+			}
+			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:
 			frame = ui.Home(t, selIdx, bar)
 			if toast != "" && time.Now().Before(toastUntil) {
@@ -194,7 +224,12 @@ func main() {
 					switch selIdx {
 					case 0: // ALERTS
 						screen, scroll = scrAlerts, 0
-					case 2: // SCAN
+					case 2: // SCAN -- default to PKT once Kismet is live, else APs
+						if kismetUp() {
+							scanView = ui.ScanPackets
+						} else {
+							scanView = ui.ScanAPs
+						}
 						screen, scroll = scrScan, 0
 					default:
 						continue // other screens come next
@@ -254,6 +289,32 @@ func apRows(aps map[string]feed.AP) []ui.APRow {
 	rows := make([]ui.APRow, len(list))
 	for i, ap := range list {
 		rows[i] = ui.APRow{SSID: ap.SSID, BSSID: ap.BSSID, Strength: ap.Strength, Channel: ap.Channel}
+	}
+	return rows
+}
+
+func devRows(m map[string]feed.Device) []ui.DevRow {
+	list := make([]feed.Device, 0, len(m))
+	for _, d := range m {
+		list = append(list, d)
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].TS != list[j].TS {
+			return list[i].TS > list[j].TS // most recently seen first
+		}
+		return list[i].Pkts > list[j].Pkts
+	})
+	rows := make([]ui.DevRow, len(list))
+	for i, d := range list {
+		rows[i] = ui.DevRow{Type: d.DType, Name: d.Name, MAC: d.MAC, Chan: d.Chan, Sig: d.Sig, Pkts: d.Pkts}
+	}
+	return rows
+}
+
+func chanRows(cs []feed.PktChan) []ui.PktChanRow {
+	rows := make([]ui.PktChanRow, len(cs))
+	for i, c := range cs {
+		rows[i] = ui.PktChanRow{Ch: c.Ch, Pkts: c.Pkts}
 	}
 	return rows
 }
