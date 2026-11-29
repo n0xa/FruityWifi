@@ -50,8 +50,12 @@ if [ "$total_mb" -lt 2048 ]; then
 fi
 
 # Package sets.
-LIGHT="nmap ngrep tcpdump dsniff tor openvpn autossh sshuttle macchanger net-tools wireless-tools iw wpasupplicant squid"
-MEDIUM="bettercap mdk3 kismet responder ettercap-text-only sslstrip mitmproxy"
+# conntrack: captive/phishing/recon/sshuttle. isc-dhcp-client: dhclient for the
+# supplicant module. (giskismet, used by the kismet module, is not packaged on
+# current Kali, so it is intentionally absent.)
+LIGHT="nmap ngrep tcpdump dsniff tor openvpn autossh sshuttle macchanger net-tools wireless-tools iw wpasupplicant squid conntrack isc-dhcp-client"
+# hostapd-mana: the karma/mana AP backend (coexists with base hostapd).
+MEDIUM="bettercap mdk3 kismet responder ettercap-text-only sslstrip mitmproxy hostapd-mana"
 HEAVY="metasploit-framework beef-xss"
 
 case "${1:-all}" in
