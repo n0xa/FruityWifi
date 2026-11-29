@@ -309,8 +309,18 @@ bus** — the LCD stays a pure display client:
   `packet.stats` (rate + per-channel `packets_rrd` counts) each poll; the LCD
   accumulates the rate history for the sparkline. **PKT is the default Scan view
   once Kismet is live** (the LCD flags Kismet up when a `packet.stats`/
-  `device.seen` arrived in the last 20 s; otherwise it opens on APs and DEV/PKT
-  show "requires Kismet").
+  `device.seen` arrived in the last 20 s; otherwise it opens on APs and
+  DEV/PKT/WAR show "requires Kismet").
+- **WAR** — a wardriving panel (Conzeil-style counters on our background): big
+  **APs logged** / **clients logged** totals (from the device table by type) and
+  a GPS block (fix state, lat/lon, sats).
+
+**Top-bar status icons.** The three status slots are live: a **radar** (cyan
+while Kismet recon scans, else grey), a **satellite dish** (cyan 3D / yellow 2D /
+red receiver-but-no-fix / grey if gpsd down or no receiver) and a **car** (cyan
+while wardriving = scanning + a GPS fix). GPS state comes from a dedicated
+**`gpsd-adapter`** that streams gpsd (TCP 2947) and republishes `gps.status` to
+the §5.3 feed, so fix state shows independently of Kismet.
 
 Recon capture runs as **`czananas-kismet.service`** (kismet on wlan1, capturing
 unprivileged via the `kismet_cap_linux_wifi` setcap helper + the `kismet` group).

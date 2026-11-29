@@ -147,13 +147,19 @@ func main() {
 		case scrScan:
 			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
 			sd := ui.ScanData{
-				APs:      apRows(aps),
-				Devices:  devRows(devices),
-				Rate:     pkt.Rate,
-				DevCount: pkt.Devices,
-				Channels: chanRows(pkt.Channels),
-				History:  rateHist,
-				KismetUp: kismetUp(),
+				APs:       apRows(aps),
+				Devices:   devRows(devices),
+				Rate:      pkt.Rate,
+				DevCount:  pkt.Devices,
+				Channels:  chanRows(pkt.Channels),
+				History:   rateHist,
+				KismetUp:  kismetUp(),
+				GpsUp:     gps.GpsdUp,
+				GpsDevice: gps.Device,
+				GpsMode:   gps.Mode,
+				GpsLat:    gps.Lat,
+				GpsLon:    gps.Lon,
+				GpsSats:   gps.Sats,
 			}
 			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:

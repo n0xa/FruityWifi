@@ -3,18 +3,20 @@ package ui
 import (
 	"image"
 	"image/color"
+	"strconv"
 )
 
-// Scan view tabs. APs comes from NetworkManager; DEV/PKT are Kismet-backed
+// Scan view tabs. APs comes from NetworkManager; DEV/PKT/WAR are Kismet-backed
 // (docs/DESIGN-czananas.md §5.3/§5.5).
 const (
 	ScanAPs = iota
 	ScanDevices
 	ScanPackets
+	ScanWardrive
 	ScanViews
 )
 
-var scanTabs = [ScanViews]string{"APs", "DEV", "PKT"}
+var scanTabs = [ScanViews]string{"APs", "DEV", "PKT", "WAR"}
 
 // APRow is one access point (APs view).
 type APRow struct {
@@ -49,6 +51,13 @@ type ScanData struct {
 	Channels []PktChanRow
 	History  []int // recent pkts/sec, oldest..newest (sparkline)
 	KismetUp bool
+	// GPS (wardrive view)
+	GpsUp     bool
+	GpsDevice bool
+	GpsMode   int
+	GpsLat    float64
+	GpsLon    float64
+	GpsSats   int
 }
 
 // Scan renders the recon screen for the given view.
@@ -59,7 +68,7 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 
 	// header: title, view tabs, live radar
 	text(c, 8, alHdrY, "SCAN", t.Palette[2], 1)
-	counts := [ScanViews]int{len(d.APs), len(d.Devices), d.Rate}
+	counts := [ScanViews]int{len(d.APs), len(d.Devices), d.Rate, len(d.Devices)}
 	tx := 8 + textWidth("SCAN  ", 1)
 	for i, lab := range scanTabs {
 		if i == view {
@@ -84,11 +93,73 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 		drawDevView(c, t, d, scroll)
 	case ScanPackets:
 		drawPktView(c, t, d, scroll)
+	case ScanWardrive:
+		drawWarView(c, t, d)
 	default:
 		drawAPView(c, t, d.APs, scroll)
 	}
 	footerScan(c, t, view)
 	return c
+}
+
+func drawWarView(c *image.RGBA, t Theme, d ScanData) {
+	if !d.KismetUp {
+		kismetStub(c, t)
+		return
+	}
+	aps, clients := 0, 0
+	for _, dev := range d.Devices {
+		switch dev.Type {
+		case "AP":
+			aps++
+		case "STA":
+			clients++
+		}
+	}
+	y := barH + 24
+	bigStat(c, t, 80, y, itoa(aps), "APs LOGGED", t.Palette[0])
+	bigStat(c, t, 240, y, itoa(clients), "CLIENTS", t.Palette[3])
+
+	// GPS block
+	gy := y + 62
+	fillRect(c, 8, gy-8, ScreenW-16, 1, dim(t.Accent, 0.4))
+	label, fcol := gpsFix(t, d.GpsUp, d.GpsDevice, d.GpsMode)
+	text(c, 8, gy, "GPS", dim(t.Text, 0.8), 1)
+	text(c, 44, gy, label, fcol, 1)
+	sats := "sats " + itoa(d.GpsSats)
+	text(c, ScreenW-8-textWidth(sats, 1), gy, sats, dim(t.Text, 0.7), 1)
+	coord := "position unavailable"
+	if d.GpsMode >= 2 {
+		coord = ftoa(d.GpsLat, 5) + ", " + ftoa(d.GpsLon, 5)
+	}
+	text(c, 8, gy+16, coord, t.Text, 1)
+}
+
+func bigStat(c *image.RGBA, t Theme, cx, y int, num, label string, col color.RGBA) {
+	nw := textWidth(num, 3)
+	text(c, cx-nw/2, y, num, col, 3)
+	lw := textWidth(label, 1)
+	text(c, cx-lw/2, y+42, label, dim(t.Text, 0.7), 1)
+}
+
+// gpsFix returns a fix label and its colour.
+func gpsFix(t Theme, up, device bool, mode int) (string, color.RGBA) {
+	switch {
+	case !up:
+		return "GPSD DOWN", dim(t.Text, 0.5)
+	case !device:
+		return "NO RECEIVER", dim(t.Text, 0.5)
+	case mode >= 3:
+		return "3D FIX", t.Palette[3]
+	case mode == 2:
+		return "2D FIX", rgb(0xffd23f)
+	default:
+		return "NO FIX", rgb(0xff3b30)
+	}
+}
+
+func ftoa(v float64, dec int) string {
+	return strconv.FormatFloat(v, 'f', dec, 64)
 }
 
 func drawAPView(c *image.RGBA, t Theme, rows []APRow, scroll int) {
