@@ -16,7 +16,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-//require("../login_check.php");
+require("../../../login_check.php");
 require("../../../config/config.php");
 require("../_info_.php");
 require("../../../functions.php");
