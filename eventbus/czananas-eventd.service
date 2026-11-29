@@ -1,0 +1,28 @@
+[Unit]
+Description=CZAnanas event-bus daemon
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=NetworkManager.service dbus.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/share/czananas/eventbus/czananas-eventd.py
+Restart=on-failure
+RestartSec=2
+
+# The daemon only subscribes to D-Bus signals and reads a few properties -- it
+# needs no privileges (§5.4: scope capabilities to the tool, not the plumbing).
+# Run it unprivileged with no capabilities; keep the hardening D-Bus-compatible
+# (DynamicUser + ProtectSystem=strict break the system-bus connection).
+User=nobody
+Group=nogroup
+RuntimeDirectory=czananas
+Environment=CZ_EVENT_DIR=/run/czananas
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
