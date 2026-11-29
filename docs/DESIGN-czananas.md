@@ -130,6 +130,33 @@ Today only `mgmt` does client-MAC ACL, per-module. The gap is **central
 enforcement** and the **SSID dimension**. CZAnanas must not ship an offensive
 action path that can fire outside the scope object.
 
+**Two axes** (`conf/engagement-scope.json`):
+
+- **mode — *which*:** `whitelist` engages only the listed MAC/SSID; `blacklist`
+  engages everything *except* the listed devices/SSIDs (protect guest wifi,
+  fragile gear). Factory default is `""` — **undefined → fail-closed**; nothing
+  offensive runs.
+- **`allow_broadcast` — *how*:** broadcast-destination techniques (whole-AP
+  deauth, loud-mana, beacon floods) are **refused unless explicitly enabled**.
+  Scope still bounds *which* AP a broadcast is aimed at — an AP-scoped deauth is
+  spoofed from the target AP, on its channel, to its own associated stations, so
+  it cannot reach a bystander network. An **untargeted sweep** (amok, no AP
+  target) has nothing for the scope to constrain: it needs `allow_broadcast`
+  **and** is refused under whitelist.
+
+`scope_can_run($s, kind)` classifies each action `passive` (always) / `targeted`
+(configured) / `broadcast` (configured + `allow_broadcast`) / `untargeted`
+(+ not-whitelist); the `scope_to_*` translators emit each tool's native filter
+(hostapd `macaddr_acl`, mdk3 `-b`/`-w`/`-f`, bettercap `arp.spoof.targets/whitelist`).
+
+**First-run gate (not an optional page):** the device ships with no scope, so the
+operator is *forced* to define one before anything is usable — on the **web** a
+`scope_setup.php` step right after the forced password change (`login_check.php`
+confines the session until a mode is set), and on the **LCD** a scope screen
+before the hex menu renders. Default selection is **whitelist**. This keeps the
+public fork fail-closed by default while leaving the real tool fully capable once
+the operator makes an explicit, logged choice.
+
 ### 5.3 Event bus (detect → match → act → notify)
 
 Decompose "Real-Time Event Alerting" into a reusable pipeline: detectors publish
@@ -273,7 +300,11 @@ attack-surface audits, lab validation, and defensive WIDS monitoring. The design
 encodes that stance rather than relying on operator discipline:
 
 - **Fail-closed engagement scope (§5.2) is mandatory** on every offensive path.
-  Default-deny; no global "attack everything" mode that bypasses it.
+  The device ships **undefined → default-deny**, and a forced first-run gate
+  (web + LCD) makes the operator define a scope before anything runs — there is
+  no silent "attack everything" default. Broadcast techniques stay available but
+  only behind an explicit, logged `allow_broadcast` opt-in; an untargeted sweep
+  is refused under whitelist.
 - **Everything offensive is logged** with enough detail to reconstruct what was
   touched and prove scope adherence.
 - **WIDS/defensive capabilities carry no such restriction** — passive listening

@@ -55,19 +55,16 @@ if ($service != "") {
     if ($action == "start") {
 
         // --- Engagement scope (fail-closed, issue #11) --------------------
-        // mana is a lure: with mana_loud it answers probes for ANY SSID (engages
-        // everyone -> "broadcast"); without loud it only beacons its own SSID.
+        // mana is a lure: with mana_loud it answers probes for ANY SSID, so it
+        // engages clients that are on no list -> "untargeted" (needs broadcast
+        // enabled, and is refused under whitelist). Without loud it only beacons
+        // its own SSID -> "ap". scope_can_run() carries the exact reason, incl.
+        // the whitelist+loud contradiction.
         $scope = scope_load();
-        $mana_kind = ($mod_mana_loud == "1") ? "broadcast" : "ap";
+        $mana_kind = ($mod_mana_loud == "1") ? "untargeted" : "ap";
         $why = "";
         if (!scope_can_run($scope, $mana_kind, $why)) {
             @file_put_contents($mod_logs, "[scope] mana refused to start: $why\n", FILE_APPEND);
-            header('Location: ../../action.php?page='.$mod_name);
-            exit;
-        }
-        // whitelist + loud is a contradiction (loud answers every probe).
-        if ($scope["mode"] == "whitelist" && $mod_mana_loud == "1") {
-            @file_put_contents($mod_logs, "[scope] mana refused: whitelist mode requires mana_loud OFF (loud answers all probes).\n", FILE_APPEND);
             header('Location: ../../action.php?page='.$mod_name);
             exit;
         }

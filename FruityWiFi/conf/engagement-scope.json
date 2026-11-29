@@ -1,5 +1,6 @@
 {
     "mode": "",
     "clients": [],
-    "ssids": []
+    "ssids": [],
+    "allow_broadcast": false
 }

@@ -37,4 +37,20 @@ if (!empty($_SESSION["must_change_password"])) {
         exit;
     }
 }
+
+// Once any forced password change is done, force the first-run engagement scope.
+// The device ships fail-closed (no scope); confine the session to scope_setup.php
+// until a mode is chosen (docs/DESIGN-czananas.md §5.2 -- the LCD has the same
+// pre-menu gate). scope_is_configured() reads the file, so the gate self-clears.
+if (empty($_SESSION["must_change_password"])) {
+    require_once __DIR__ . "/engagement_scope.php";
+    if (!scope_is_configured()) {
+        $self = basename($_SERVER["SCRIPT_NAME"] ?? "");
+        $exempt = array("scope_setup.php", "change_password.php", "logout.php");
+        if (!in_array($self, $exempt, true)) {
+            header('Location: /scope_setup.php');
+            exit;
+        }
+    }
+}
 ?>

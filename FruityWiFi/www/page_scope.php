@@ -28,7 +28,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mode    = $_POST["mode"] ?? "";
         $clients = preg_split('/[\s,]+/', (string)($_POST["clients"] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
         $ssids   = preg_split('/\r\n|\r|\n/',  (string)($_POST["ssids"] ?? ""), -1, PREG_SPLIT_NO_EMPTY);
-        if (scope_save($mode, $clients, $ssids)) {
+        $allow_b = !empty($_POST["allow_broadcast"]);
+        if (scope_save($mode, $clients, $ssids, $allow_b)) {
             $msg = "Scope saved.";
         } else {
             $msg = "Could not write the scope file (is conf/ writable?).";
@@ -81,13 +82,22 @@ $fw_csrf = fw_csrf_token();
     <b>SSIDs</b> <span class="scope-note">(one per line)</span><br>
     <textarea name="ssids" rows="4" placeholder="GuestWiFi"><?php echo htmlspecialchars(implode("\n", $s["ssids"])); ?></textarea>
     <br><br>
+    <div class="mode">
+      <label><input type="checkbox" name="allow_broadcast" value="1" <?php if (!empty($s["allow_broadcast"])) echo "checked"; ?>>
+      <b>Allow broadcast actions</b></label>
+      <span class="scope-note">— permit whole-AP deauth / loud beacons / beacon floods. Scope still bounds <i>which</i> AP; this permits the technique.</span>
+    </div>
+    <br>
     <button type="submit">Save scope</button>
   </form>
 
   <p class="scope-note" style="margin-top:14px;">
-    <b>Blacklist</b> protects the listed devices/SSIDs (e.g. guest wifi, fragile gear); broadcast-mode
-    attacks are refused under it, since a broadcast frame can't spare them. <b>Whitelist</b> engages only
-    the listed targets.
+    Two axes. <b>Mode (which):</b> <b>whitelist</b> engages only the listed targets; <b>blacklist</b> engages
+    everything except the listed devices/SSIDs (guest wifi, fragile gear). <b>Allow broadcast (how):</b> off,
+    only individually-named clients are deauthed; on, broadcast-destination techniques are permitted — an
+    AP-scoped deauth is spoofed from the target AP to its own associated stations and can't reach a bystander
+    network. An <i>untargeted</i> sweep (amok, no target) still needs broadcast enabled and is refused under
+    whitelist.
   </p>
 </div>
 </html>
