@@ -106,6 +106,8 @@ include_once "/usr/share/fruitywifi/www/config/config.php";
                 </li>
                 <li><a href="page_modules.php">modules</a>
                 </li>
+                <li><a href="page_scope.php">scope</a>
+                </li>
                 <li><a href="page_logs.php">logs</a>
                 </li>
                 <li><a href="logout.php">logout</a>
