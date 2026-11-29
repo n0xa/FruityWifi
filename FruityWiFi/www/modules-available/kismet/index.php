@@ -70,11 +70,11 @@ $service = $_POST["service"];
 
     &nbsp;&nbsp;version <?=$mod_version?><br>
     <?php 
-    if (file_exists($bin_kismet_server)) { 
+    if (file_exists($bin_kismet)) {
         echo "&nbsp;&nbsp;&nbsp;$mod_alias <font style='color:lime'>installed</font><br>";
     } else {
-        echo "&nbsp;&nbsp;&nbsp;$mod_alias <a href='includes/module_action.php?install=install_$mod_name' style='color:red'>install</a><br>";
-    } 
+        echo "&nbsp;&nbsp;&nbsp;$mod_alias <span style='color:red'>not installed</span><br>";
+    }
     ?>
     <?php 
     if (file_exists($bin_gpsd)) { 
@@ -84,11 +84,13 @@ $service = $_POST["service"];
     } 
     ?>
     <?php
-    $iskismetup = exec("ps auxww | grep kismet_server | grep -v -e grep");
+    $iskismetup = exec($mod_isup);
     if ($iskismetup != "") {
-        echo "&nbsp;&nbsp;&nbsp;$mod_alias  <font color=\"lime\"><b>enabled</b></font>.&nbsp; | <a href='includes/module_action.php?service=$mod_name&action=stop&page=module'><b>stop</b></a><br />";
-    } else { 
-        echo "&nbsp;&nbsp;&nbsp;$mod_alias  <font color=\"red\"><b>disabled</b></font>. | <a href='includes/module_action.php?service=$mod_name&action=start&page=module'><b>start</b></a><br />";
+        echo "&nbsp;&nbsp;&nbsp;$mod_alias  <font color=\"lime\"><b>running</b></font>.&nbsp; | <a href='includes/module_action.php?service=$mod_name&action=stop&page=module'><b>stop</b></a><br />";
+        echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b><a id='kismet-ui' href='#' target='_blank'>&#9656; Open Kismet Web UI</a></b> (kismet's own interface &amp; login)<br />";
+        echo "<script>var k=document.getElementById('kismet-ui'); if(k){k.href='http://'+location.hostname+':".$mod_kismet_webport."/';}</script>";
+    } else {
+        echo "&nbsp;&nbsp;&nbsp;$mod_alias  <font color=\"red\"><b>stopped</b></font>. | <a href='includes/module_action.php?service=$mod_name&action=start&page=module'><b>start</b></a> (source: ".htmlspecialchars($mod_kismet_iface).")<br />";
     }
     ?>
     <?php
