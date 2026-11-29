@@ -25,6 +25,12 @@ type Bar struct {
 	Batt     int    // 0..100
 	BattOK   bool   // a battery was found
 	Charging bool
+	// status icons (radar / satellite dish / car)
+	Scanning   bool // radar lit when Kismet recon is live
+	Wardriving bool // car lit when wardriving (scanning + GPS fix)
+	GpsdUp     bool
+	GpsDevice  bool
+	GpsMode    int // 0/1 none, 2 = 2D, 3 = 3D
 }
 
 // Home renders the hex-menu home screen for the given theme with tile `sel`
@@ -63,11 +69,20 @@ func drawTopBar(c *image.RGBA, t Theme, bar Bar) {
 		clock = "--:--"
 	}
 	text(c, 6, 9, clock, t.Text, 1)
-	// three "running task" slots (placeholders until the task feed lands)
-	for i := 0; i < 3; i++ {
-		x := 54 + i*22
-		strokeRect(c, x, 7, 18, 15, dim(t.Text, 0.35))
+	// status icons: radar (scanning), satellite dish (GPS fix), car (wardriving)
+	off := dim(t.Text, 0.3)
+	cyan := t.Palette[3]
+	radarCol := off
+	if bar.Scanning {
+		radarCol = cyan
 	}
+	drawRadar(c, 64, 14, 7, 0, radarCol)
+	drawStatSat(c, 86, 13, 7, gpsColor(t, bar, off))
+	carCol := off
+	if bar.Wardriving {
+		carCol = cyan
+	}
+	drawStatCar(c, 108, 14, 7, carCol)
 	// battery + percent (right): proportional fill, low = warning colour
 	bx := ScreenW - 52
 	strokeRect(c, bx, 9, 20, 12, t.Text)
@@ -86,6 +101,21 @@ func drawTopBar(c *image.RGBA, t Theme, bar Bar) {
 		text(c, bx+26, 9, itoa(bar.Batt)+"%", t.Text, 1)
 	} else {
 		text(c, bx+26, 9, "--%", dim(t.Text, 0.5), 1)
+	}
+}
+
+// gpsColor: cyan 3D, yellow 2D, red device-but-no-fix, grey if gpsd down / no device.
+func gpsColor(t Theme, bar Bar, off color.RGBA) color.RGBA {
+	if !bar.GpsdUp || !bar.GpsDevice {
+		return off
+	}
+	switch {
+	case bar.GpsMode >= 3:
+		return t.Palette[3] // cyan
+	case bar.GpsMode == 2:
+		return rgb(0xffd23f) // yellow
+	default:
+		return rgb(0xff3b30) // red
 	}
 }
 

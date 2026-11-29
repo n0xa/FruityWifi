@@ -1,0 +1,25 @@
+[Unit]
+Description=CZAnanas gpsd -> event-bus adapter
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=gpsd.service network.target
+Wants=gpsd.service
+
+[Service]
+Type=simple
+Environment=CZ_EVENT_DIR=/run/czananas
+ExecStart=/usr/bin/python3 /usr/share/czananas/eventbus/gpsd-adapter.py
+Restart=on-failure
+RestartSec=5
+
+# Pure TCP client to gpsd -- no privileges (§5.4).
+User=nobody
+Group=nogroup
+RuntimeDirectory=czananas
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

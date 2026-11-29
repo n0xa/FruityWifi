@@ -69,6 +69,17 @@ type PktStats struct {
 	TS       float64
 }
 
+// GPS is a gpsd fix snapshot (status bar + wardrive screen).
+type GPS struct {
+	GpsdUp bool
+	Device bool
+	Mode   int // 0/1 none, 2 = 2D, 3 = 3D
+	Lat    float64
+	Lon    float64
+	Sats   int
+	TS     float64
+}
+
 // Tailer follows the feed from a byte offset.
 type Tailer struct {
 	path string
@@ -192,6 +203,29 @@ func AsPktStats(ev Event) (PktStats, bool) {
 		}
 	}
 	return p, true
+}
+
+// AsGPS distils a gps.status event into a GPS snapshot.
+func AsGPS(ev Event) (GPS, bool) {
+	if ev.Type != "gps.status" {
+		return GPS{}, false
+	}
+	m := ev.Raw
+	g := GPS{
+		GpsdUp: boolOf(m["gpsd"]),
+		Device: boolOf(m["device"]),
+		Mode:   int(toF(m["mode"])),
+		Lat:    toF(m["lat"]),
+		Lon:    toF(m["lon"]),
+		Sats:   int(toF(m["sats"])),
+		TS:     ev.TS,
+	}
+	return g, true
+}
+
+func boolOf(v any) bool {
+	b, _ := v.(bool)
+	return b
 }
 
 // FreqToChan maps a centre frequency (MHz) to a Wi-Fi channel number.

@@ -147,6 +147,44 @@ func addArc(ra *vector.Rasterizer, cx, cy, r, a0, a1, w float32) {
 func cos(a float32) float32 { return float32(math.Cos(float64(a))) }
 func sin(a float32) float32 { return float32(math.Sin(float64(a))) }
 
+// drawStatSat paints a small satellite dish (GPS status icon).
+func drawStatSat(dst *image.RGBA, cx, cy, r int, col color.Color) {
+	b := dst.Bounds()
+	ra := vector.NewRasterizer(b.Dx(), b.Dy())
+	fx, fy, fr := float32(cx), float32(cy), float32(r)
+	w := fr * 0.24
+	bcx, bcy := fx-0.15*fr, fy+0.45*fr
+	// dish bowl (arc opening up-right)
+	addArc(ra, bcx, bcy, fr*0.95, -2.5, 0.25, w)
+	// feed arm + horn
+	hx, hy := bcx+fr*0.85*cos(-0.85), bcy+fr*0.85*sin(-0.85)
+	addSeg(ra, bcx, bcy, hx, hy, w*0.8)
+	addDisc(ra, hx, hy, fr*0.2)
+	// stand + base
+	addSeg(ra, bcx, bcy, fx+0.1*fr, fy+fr, w*0.8)
+	addSeg(ra, fx-0.35*fr, fy+fr, fx+0.55*fr, fy+fr, w*0.8)
+	ra.Draw(dst, b, image.NewUniform(col), image.Point{})
+}
+
+// drawStatCar paints a small side-view car (wardriving status icon).
+func drawStatCar(dst *image.RGBA, cx, cy, r int, col color.Color) {
+	b := dst.Bounds()
+	ra := vector.NewRasterizer(b.Dx(), b.Dy())
+	fx, fy, fr := float32(cx), float32(cy), float32(r)
+	ra.MoveTo(fx-fr, fy+0.05*fr)
+	ra.LineTo(fx-fr, fy-0.12*fr)
+	ra.LineTo(fx-0.5*fr, fy-0.12*fr)
+	ra.LineTo(fx-0.22*fr, fy-0.55*fr)
+	ra.LineTo(fx+0.38*fr, fy-0.55*fr)
+	ra.LineTo(fx+0.6*fr, fy-0.12*fr)
+	ra.LineTo(fx+fr, fy-0.12*fr)
+	ra.LineTo(fx+fr, fy+0.05*fr)
+	ra.ClosePath()
+	addDisc(ra, fx-0.48*fr, fy+0.28*fr, 0.32*fr)
+	addDisc(ra, fx+0.48*fr, fy+0.28*fr, 0.32*fr)
+	ra.Draw(dst, b, image.NewUniform(col), image.Point{})
+}
+
 // drawRadar paints a small radar scope with the sweep line at `sweep` radians
 // (used as a live indicator in the Scan header).
 func drawRadar(dst *image.RGBA, cx, cy, r int, sweep float64, col color.Color) {

@@ -82,6 +82,7 @@ func main() {
 	devices := map[string]feed.Device{} // keyed by MAC (Kismet)
 	var pkt feed.PktStats
 	var rateHist []int
+	var gps feed.GPS
 	var lastKismetTS float64
 	ingest := func(evs []feed.Event) (newAlert string) {
 		for _, ev := range evs {
@@ -111,6 +112,9 @@ func main() {
 					lastKismetTS = ev.TS
 				}
 			}
+			if g, ok := feed.AsGPS(ev); ok {
+				gps = g
+			}
 		}
 		return
 	}
@@ -126,7 +130,15 @@ func main() {
 
 	draw := func() {
 		b := sysinfo.Battery()
-		bar := ui.Bar{Clock: sysinfo.Clock(), Batt: b.Percent, BattOK: b.Present, Charging: b.Charging}
+		up := kismetUp()
+		bar := ui.Bar{
+			Clock: sysinfo.Clock(), Batt: b.Percent, BattOK: b.Present, Charging: b.Charging,
+			Scanning:   up,
+			Wardriving: up && gps.Mode >= 2,
+			GpsdUp:     gps.GpsdUp,
+			GpsDevice:  gps.Device,
+			GpsMode:    gps.Mode,
+		}
 		t := ui.Themes[themeOrder[ti]]
 		var frame *image.RGBA
 		switch screen {
