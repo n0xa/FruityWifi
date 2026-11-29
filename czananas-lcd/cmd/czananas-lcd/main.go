@@ -99,10 +99,10 @@ func main() {
 			switch ev.Code {
 			case input.KeyEsc:
 				return // hand control back to the launcher
-			// Arrows come from Fn+F/Z/X/C on the Cardputer; A/D/W/S also move.
-			case input.KeyLeft, input.KeyUp, input.KeyA, input.KeyW:
+			// Cardputer directional cluster: F/Z/X/C (and Fn+ = arrow codes).
+			case input.KeyF, input.KeyZ, input.KeyUp, input.KeyLeft:
 				selIdx = (selIdx + 4) % 5
-			case input.KeyRight, input.KeyDown, input.KeyD, input.KeyS:
+			case input.KeyX, input.KeyC, input.KeyDown, input.KeyRight:
 				selIdx = (selIdx + 1) % 5
 			case input.KeyT:
 				ti = (ti + 1) % len(themeOrder) // preview skins on glass

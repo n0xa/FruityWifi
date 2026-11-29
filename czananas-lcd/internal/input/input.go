@@ -19,22 +19,21 @@ import (
 // evdev event type we care about.
 const evKey = 0x01
 
-// Linux input-event-codes.h keycodes used for navigation.
+// Linux input-event-codes.h keycodes. The Cardputer Zero's directional cluster
+// is F/Z/X/C = Up/Left/Down/Right (plain keys), and Fn+F/Z/X/C emit the arrow
+// keycodes -- we accept both, and leave F/Z/X/C unbound for any other use.
 const (
 	KeyEsc   = 1
 	KeyBksp  = 14
 	KeyTab   = 15
-	KeyQ     = 16
-	KeyW     = 17
 	KeyT     = 20
 	KeyEnter = 28
-	KeyA     = 30
-	KeyS     = 31
-	KeyD     = 32
+	KeyF     = 33 // Up
+	KeyZ     = 44 // Left
+	KeyX     = 45 // Down
+	KeyC     = 46 // Right
 	KeyGrave = 41
 	KeyComma = 51
-	KeyDot   = 52
-	KeySlash = 53
 	KeySpace = 57
 	KeyUp    = 103
 	KeyLeft  = 105
