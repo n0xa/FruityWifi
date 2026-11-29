@@ -19,6 +19,7 @@ import (
 
 	"czananas-lcd/internal/fb"
 	"czananas-lcd/internal/input"
+	"czananas-lcd/internal/sysinfo"
 	"czananas-lcd/internal/ui"
 )
 
@@ -46,7 +47,8 @@ func main() {
 	t := ui.Themes[themeOrder[ti]]
 
 	if *pngOut != "" {
-		if err := writePNG(*pngOut, ui.Home(t, *sel)); err != nil {
+		preview := ui.Bar{Clock: "11:28", Batt: 82, BattOK: true}
+		if err := writePNG(*pngOut, ui.Home(t, *sel, preview)); err != nil {
 			fmt.Fprintln(os.Stderr, "png:", err)
 			os.Exit(1)
 		}
@@ -62,7 +64,11 @@ func main() {
 	defer panel.Close()
 
 	selIdx := *sel
-	draw := func() { panel.Blit(ui.Home(ui.Themes[themeOrder[ti]], selIdx)) }
+	draw := func() {
+		b := sysinfo.Battery()
+		bar := ui.Bar{Clock: sysinfo.Clock(), Batt: b.Percent, BattOK: b.Present, Charging: b.Charging}
+		panel.Blit(ui.Home(ui.Themes[themeOrder[ti]], selIdx, bar))
+	}
 	draw()
 
 	kbd, err := input.Open()
@@ -79,20 +85,34 @@ func main() {
 		logfn = func(code uint16) { fmt.Fprintf(os.Stderr, "key %d\n", code) }
 	}
 
-	for ev := range kbd.Events(logfn) {
-		switch ev.Code {
-		case input.KeyEsc, input.KeyGrave, input.KeyBksp:
-			return // hand control back to the launcher
-		case input.KeyLeft, input.KeyComma, input.KeyA, input.KeyUp, input.KeyW:
-			selIdx = (selIdx + 4) % 5
-		case input.KeyRight, input.KeyDot, input.KeyD, input.KeyDown, input.KeyS:
-			selIdx = (selIdx + 1) % 5
-		case input.KeyT, input.KeyTab:
-			ti = (ti + 1) % len(themeOrder)
-		default:
-			continue // ignore (Enter/screens come next)
+	keys := kbd.Events(logfn)
+	// Refresh the clock/battery periodically even without a keypress.
+	tick := time.NewTicker(10 * time.Second)
+	defer tick.Stop()
+
+	for {
+		select {
+		case ev, ok := <-keys:
+			if !ok {
+				return // device closed
+			}
+			switch ev.Code {
+			case input.KeyEsc:
+				return // hand control back to the launcher
+			// Arrows come from Fn+F/Z/X/C on the Cardputer; A/D/W/S also move.
+			case input.KeyLeft, input.KeyUp, input.KeyA, input.KeyW:
+				selIdx = (selIdx + 4) % 5
+			case input.KeyRight, input.KeyDown, input.KeyD, input.KeyS:
+				selIdx = (selIdx + 1) % 5
+			case input.KeyT:
+				ti = (ti + 1) % len(themeOrder) // preview skins on glass
+			default:
+				continue // Enter/Tab reserved for screens + field nav
+			}
+			draw()
+		case <-tick.C:
+			draw()
 		}
-		draw()
 	}
 }
 

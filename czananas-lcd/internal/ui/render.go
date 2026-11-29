@@ -19,15 +19,23 @@ const (
 	cellH   = 61
 )
 
+// Bar is the live status shown in the top bar.
+type Bar struct {
+	Clock    string // "HH:MM"
+	Batt     int    // 0..100
+	BattOK   bool   // a battery was found
+	Charging bool
+}
+
 // Home renders the hex-menu home screen for the given theme with tile `sel`
 // (0..4) selected. Returns a fresh 320x170 RGBA frame.
-func Home(t Theme, sel int) *image.RGBA {
+func Home(t Theme, sel int, bar Bar) *image.RGBA {
 	if sel < 0 || sel > 4 {
 		sel = 0
 	}
 	c := image.NewRGBA(image.Rect(0, 0, ScreenW, ScreenH))
 	drawBackground(c, t)
-	drawTopBar(c, t)
+	drawTopBar(c, t, bar)
 	drawTitle(c, t, sel)
 	drawHexes(c, t, sel)
 	return c
@@ -47,26 +55,70 @@ func drawBackground(c *image.RGBA, t Theme) {
 	fillRect(c, 0, ScreenH-3, ScreenW, 3, band)
 }
 
-func drawTopBar(c *image.RGBA, t Theme) {
+func drawTopBar(c *image.RGBA, t Theme, bar Bar) {
 	fillRect(c, 0, 0, ScreenW, barH, t.Bar)
 	fillRect(c, 0, barH-1, ScreenW, 1, dim(t.Accent, 0.6))
-	text(c, 6, 9, "11:28", t.Text, 1)
-	// three "running task" slots
+	clock := bar.Clock
+	if clock == "" {
+		clock = "--:--"
+	}
+	text(c, 6, 9, clock, t.Text, 1)
+	// three "running task" slots (placeholders until the task feed lands)
 	for i := 0; i < 3; i++ {
 		x := 54 + i*22
-		on := i < 2
-		col := t.Accent
-		if !on {
-			col = dim(t.Text, 0.4)
-		}
-		strokeRect(c, x, 7, 18, 15, col)
+		strokeRect(c, x, 7, 18, 15, dim(t.Text, 0.35))
 	}
-	// battery + percent (right)
+	// battery + percent (right): proportional fill, low = warning colour
 	bx := ScreenW - 52
 	strokeRect(c, bx, 9, 20, 12, t.Text)
 	fillRect(c, bx+20, 12, 2, 6, t.Text)
-	fillRect(c, bx+2, 11, 14, 8, t.Accent)
-	text(c, bx+26, 9, "82%", t.Text, 1)
+	if bar.BattOK {
+		fillCol := t.Accent
+		if bar.Charging {
+			fillCol = t.Palette[3] // cyan while charging
+		} else if bar.Batt <= 20 {
+			fillCol = rgb(0xff3b30) // red when low
+		}
+		w := (16 * clampi(bar.Batt, 0, 100)) / 100
+		if w > 0 {
+			fillRect(c, bx+2, 11, w, 8, fillCol)
+		}
+		text(c, bx+26, 9, itoa(bar.Batt)+"%", t.Text, 1)
+	} else {
+		text(c, bx+26, 9, "--%", dim(t.Text, 0.5), 1)
+	}
+}
+
+func clampi(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func itoa(v int) string {
+	if v == 0 {
+		return "0"
+	}
+	neg := v < 0
+	if neg {
+		v = -v
+	}
+	var b [12]byte
+	i := len(b)
+	for v > 0 {
+		i--
+		b[i] = byte('0' + v%10)
+		v /= 10
+	}
+	if neg {
+		i--
+		b[i] = '-'
+	}
+	return string(b[i:])
 }
 
 func drawTitle(c *image.RGBA, t Theme, sel int) {
