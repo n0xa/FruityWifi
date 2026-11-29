@@ -18,7 +18,10 @@
 ?>
 <?php
 
+include "../../../config/config.php";
 include "../_info_.php";
+include "../../../login_check.php";
+include "../../../functions.php";
 
 $type = $_POST['type'];
 $newdata = $_POST['newdata'];
@@ -39,9 +42,9 @@ if ($type == "logs") {
 
 if ($type == "inject") {
 
-    if ($newdata != "") { $newdata = ereg_replace(13,  "", $newdata);
+    if ($newdata != "") { $newdata = str_replace("\r", "", $newdata);
         $exec = "/bin/echo '$newdata' > /usr/share/fruitywifi/www/modules/sslstrip/includes/inject.txt";
-        //exec("/usr/share/FruityWifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+        //exec_fruitywifi($exec); //DEPRECATED
         $output = exec_fruitywifi($exec);
     }
 
