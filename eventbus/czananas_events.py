@@ -27,3 +27,36 @@ def emit(evt):
             fh.write(line + "\n")
     except OSError:
         pass  # the feed is best-effort; stdout/journald is the source of truth
+
+
+def trim_feed(retention_s):
+    """Drop feed lines older than retention_s. Keeps the tmpfs feed bounded (the
+    device.seen/packet.stats recon streams are high-volume and RAM is scarce).
+    Best-effort and time-based: a handful of appends racing the rewrite may be
+    lost, which is fine for telemetry. Default retention lives with the caller
+    (eventd: CZ_FEED_RETENTION, 15 min)."""
+    cutoff = time.time() - retention_s
+    try:
+        with open(FEED, "r", encoding="utf-8", errors="replace") as fh:
+            lines = fh.readlines()
+    except OSError:
+        return
+    kept = []
+    for ln in lines:
+        try:
+            if json.loads(ln).get("ts", 0) >= cutoff:
+                kept.append(ln)
+        except (ValueError, TypeError):
+            continue  # drop unparseable / partial lines
+    if len(kept) == len(lines):
+        return  # nothing aged out
+    tmp = FEED + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.writelines(kept)
+        os.replace(tmp, FEED)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass

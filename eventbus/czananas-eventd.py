@@ -17,12 +17,17 @@ D-Bus+polkit (§5.4), and screen/speaker notifications.
 Only the gi (PyGObject / Gio) binding is required -- no third-party deps.
 """
 
+import os
+
 import gi
 gi.require_version("Gio", "2.0")
 gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
-from czananas_events import emit
+from czananas_events import emit, trim_feed
+
+# How long to keep feed history (seconds). Default 15 min; a UI setting is TODO.
+FEED_RETENTION = float(os.environ.get("CZ_FEED_RETENTION", "900"))
 
 NM = "org.freedesktop.NetworkManager"
 NM_PATH = "/org/freedesktop/NetworkManager"
@@ -94,7 +99,12 @@ class EventD:
         sub(NM, NM + ".Device", "StateChanged", None, None, f, self.on_device_state)
         sub(NM, NM + ".Device.Wireless", "AccessPointAdded", None, None, f, self.on_ap_added)
         emit({"type": "eventd.start", "source": "czananas-eventd",
-              "subscribed": ["device.added", "device.removed", "device.state", "ap.seen"]})
+              "subscribed": ["device.added", "device.removed", "device.state", "ap.seen"],
+              "retention_s": FEED_RETENTION})
+        if FEED_RETENTION > 0:
+            # periodic feed trim (returns True to stay scheduled)
+            GLib.timeout_add_seconds(
+                60, lambda: (trim_feed(FEED_RETENTION), True)[1])
         GLib.MainLoop().run()
 
 
