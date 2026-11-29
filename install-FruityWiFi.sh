@@ -175,11 +175,19 @@ cp nginx-setup/fpm/8443.conf /etc/php/$php_version/fpm/pool.d/
 # and sudo does NOT escape that mount namespace, so grant write access back with
 # a service drop-in. (Tracked in #7: mutable data should ultimately move out of
 # /usr entirely; this drop-in is the interim fix.)
+#
+# The packaged php-fpm unit also restricts socket address families to
+# AF_INET/AF_INET6/AF_NETLINK/AF_UNIX. Raw-packet tools launched from the web UI
+# (bettercap, mdk3, ... via sudo) need AF_PACKET for sniffing/injection, and sudo
+# does not escape that restriction either, so add it back here (merged with the
+# unit's base set). This widens the web server's sandbox deliberately -- it is
+# the whole point of the tool -- and the fruitywifi user is already NOPASSWD:ALL.
 if [ -d /run/systemd/system ]; then
     mkdir -p /etc/systemd/system/php$php_version-fpm.service.d
     cat > /etc/systemd/system/php$php_version-fpm.service.d/fruitywifi.conf <<EOF
 [Service]
 ReadWritePaths=/usr/share/fruitywifi
+RestrictAddressFamilies=AF_PACKET
 EOF
     systemctl daemon-reload
 fi

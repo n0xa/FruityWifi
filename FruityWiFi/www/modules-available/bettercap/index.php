@@ -88,18 +88,16 @@ include "../../functions.php";
 
 // Checking POST & GET variables...
 if ($regex == 1) {
-    regex_standard($_POST["newdata"], "msg.php", $regex_extra);
-    regex_standard($_GET["logfile"], "msg.php", $regex_extra);
-    regex_standard($_GET["action"], "msg.php", $regex_extra);
-    regex_standard($_GET["tempname"], "msg.php", $regex_extra);
-    regex_standard($_POST["proxy"], "msg.php", $regex_extra);
+    regex_standard($_POST["newdata"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_GET["logfile"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_GET["action"] ?? "", "msg.php", $regex_extra);
+    regex_standard($_GET["tempname"] ?? "", "msg.php", $regex_extra);
 }
 
-$newdata = $_POST['newdata'];
-$logfile = $_GET["logfile"];
-$action = $_GET["action"];
-$tempname = $_GET["tempname"];
-$proxy = $_POST["proxy"];
+$newdata = $_POST['newdata'] ?? "";
+$logfile = $_GET["logfile"] ?? "";
+$action = $_GET["action"] ?? "";
+$tempname = $_GET["tempname"] ?? "";
 
 // DELETE LOG
 if ($logfile != "" and $action == "delete") {
@@ -124,9 +122,9 @@ if ($logfile != "" and $action == "delete") {
     <?php
     $ismodup = exec($mod_isup);
     if ($ismodup != "") {
-        echo "&nbsp; $mod_alias <font color='lime'><b>enabled</b></font>.&nbsp; | <a href='includes/module_action.php?service=fruitydns&action=stop&page=module'><b>stop</b></a>";
-    } else { 
-        echo "&nbsp; $mod_alias  <font color='red'><b>disabled</b></font>. | <a href='includes/module_action.php?service=fruitydns&action=start&page=module'><b>start</b></a>"; 
+        echo "&nbsp; $mod_alias <font color='lime'><b>enabled</b></font>.&nbsp; | <a href='includes/module_action.php?service=bettercap&action=stop&page=module'><b>stop</b></a>";
+    } else {
+        echo "&nbsp; $mod_alias  <font color='red'><b>disabled</b></font>. | <a href='includes/module_action.php?service=bettercap&action=start&page=module'><b>start</b></a>";
     }
     ?>
 
@@ -165,30 +163,10 @@ if ($logfile != "" and $action == "delete") {
                 $filename = $mod_logs;
             }
             
-            if ($mod_sslstrip_filter == "LogEx.py") {
-                $exec = "$bin_python $mod_path/includes/filters/LogEx.py $filename";
-                $output = exec_fruitywifi($exec);
-                
-                //$data = implode("\n",$output);
-                $data = $output;
-            } else if ($mod_sslstrip_filter == "ParseLog.py") {
-                $exec = "$bin_python $mod_path/includes/filters/ParseLog.py $filename $mod_path/includes/filters";
-                $output = exec_fruitywifi($exec);
-                        
-                //$data = implode("\n",$output);
-                $data = $output;
-            } else {
-            
-                
-                $data = open_file($filename);
-                $data_array = explode("\n", $data);
-                //$data = implode("\n",array_reverse($data_array));
-                //$data = array_reverse($data_array);
-                $data = $data_array;
-                
-                //exec("/usr/bin/tail -n 100 $filename", $data_array);
-                //$data = $data_array;
-            }
+            // bettercap 2.x writes its own readable session log; show it as-is,
+            // newest line first.
+            $data = open_file($filename);
+            $data = array_reverse(explode("\n", $data));
         
         ?>
         <textarea id="output" class="module-content" style="font-family: courier;"><?php
@@ -215,7 +193,6 @@ if ($logfile != "" and $action == "delete") {
         
         <?php
         $logs = glob($mod_logs_history.'*.log');
-        print_r($a);
 
         for ($i = 0; $i < count($logs); $i++) {
             $filename = str_replace(".log","",str_replace($mod_logs_history,"",$logs[$i]));
@@ -233,65 +210,57 @@ if ($logfile != "" and $action == "delete") {
     <div id="tab-options" >
         <form id="formConfig" name="formTamperer" method="POST" autocomplete="off" action="includes/save.php">
             <input type="button" value="refresh" onclick="window.location='?tab=2';">
-            
+
             <br><br>
-            
-            <input id="bc_dns_enabled" type="checkbox" name="my-checkbox" <?php if ($mod_bc_dns_enabled == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_dns_enabled')" >
-            BetterCap DNS
-            
-            <br><br>
-            
-            <input id="bc_gateway" type="checkbox" name="my-checkbox" <?php if ($mod_bc_gateway == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_gateway')" >
-            --gateway
+
+            <b>Recon &amp; sniff</b><br>
+
+            <input id="bc_recon" type="checkbox" name="my-checkbox" <?php if ($mod_bc_recon == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_recon')" >
+            net.probe (active host discovery)
+
             <br>
-            <input id="bc_gateway_value" class="form-control input-sm" placeholder="GATEWAY" value="<?=$mod_bc_gateway_value?>" style="width: 120px; display: inline-block; " type="text" />
-            <input class="btn btn-default btn-sm" type="button" value="save" onclick="setOption('bc_gateway_value', 'mod_bc_gateway_value')">
-            
-            <br><br>
-            
-            <input id="bc_target" type="checkbox" name="my-checkbox" <?php if ($mod_bc_target == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_target')" >
-            --target
+
+            <input id="bc_sniff" type="checkbox" name="my-checkbox" <?php if ($mod_bc_sniff == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_sniff')" >
+            net.sniff (passive credential/traffic sniff)
+
             <br>
-            <input id="bc_target_value" class="form-control input-sm" placeholder="TARGET" value="<?=$mod_bc_target_value?>" style="width: 120px; display: inline-block; " type="text" />
-            <input class="btn btn-default btn-sm" type="button" value="save" onclick="setOption('bc_target_value', 'mod_bc_target_value')">
-            
+
+            <input id="bc_sniff_local" type="checkbox" name="my-checkbox" <?php if ($mod_bc_sniff_local == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_sniff_local')" >
+            &nbsp;&nbsp;&bull; also sniff this host's own traffic
+
             <br><br>
-            
-            <input id="bc_no_discovery" type="checkbox" name="my-checkbox" <?php if ($mod_bc_no_discovery == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_no_discovery')" >
-            --no-discovery
-            
+
+            <b>ARP MITM</b> <span style="color:#b00;">(only engages the explicit targets below)</span><br>
+
+            <input id="bc_spoof" type="checkbox" name="my-checkbox" <?php if ($mod_bc_spoof == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_spoof')" >
+            arp.spoof
             <br>
-            
-            <input id="bc_no_target_nbns" type="checkbox" name="my-checkbox" <?php if ($mod_bc_no_target_nbns == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_no_target_nbns')" >
-            --no-target-nbns
-            
-            <br><br>
-            
-            <input id="bc_spoofer" type="checkbox" name="my-checkbox" <?php if ($mod_bc_spoofer == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_spoofer')" >
-            --spoofer
+            <input id="bc_targets" class="form-control input-sm" placeholder="10.0.0.5,10.0.0.6" value="<?=$mod_bc_targets?>" style="width: 180px; display: inline-block;" type="text" />
+            <input class="btn btn-default btn-sm" type="button" value="save" onclick="setOption('bc_targets', 'mod_bc_targets')">
+            &nbsp;targets (required &mdash; leave spoof off to stay recon-only)
+
             <br>
-            <input id="bc_spoofer_value" class="form-control input-sm" placeholder="MODULE" value="<?=$mod_bc_spoofer_value?>" style="width: 120px; display: inline-block; " type="text" />
-            <input class="btn btn-default btn-sm" type="button" value="save" onclick="setOption('bc_spoofer_value', 'mod_bc_spoofer_value')">
-            
+
+            <input id="bc_fullduplex" type="checkbox" name="my-checkbox" <?php if ($mod_bc_fullduplex == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_fullduplex')" >
+            &nbsp;&nbsp;&bull; full-duplex (also spoof the gateway)
+
+            <br>
+
+            <input id="bc_ban" type="checkbox" name="my-checkbox" <?php if ($mod_bc_ban == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_ban')" >
+            &nbsp;&nbsp;&bull; ban (block targets instead of forwarding)
+
             <br><br>
-            
-            <input id="bc_kill" type="checkbox" name="my-checkbox" <?php if ($mod_bc_kill == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_kill')" >
-            --kill
-            
-            <br><br>
-            
+
+            <b>HTTP proxy</b><br>
+
             <input id="bc_proxy" type="checkbox" name="my-checkbox" <?php if ($mod_bc_proxy == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_proxy')" >
-            --proxy
+            http.proxy
+
             <br>
-            <input id="bc_proxy_port" class="form-control input-sm" placeholder="PORT" value="<?=$mod_bc_proxy_port?>" style="width: 120px; display: inline-block; " type="text" />
-            <input class="btn btn-default btn-sm" type="button" value="save" onclick="setOption('bc_proxy_port', 'mod_bc_proxy_port')">
-            
-            <br><br>
-            
-            <input id="bc_no_sslstrip" type="checkbox" name="my-checkbox" <?php if ($mod_bc_no_sslstrip == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_no_sslstrip')" >
-            --no-sslstrip
-            
-            
+
+            <input id="bc_sslstrip" type="checkbox" name="my-checkbox" <?php if ($mod_bc_sslstrip == "1") echo "checked"; ?> onclick="setCheckbox(this, 'mod_bc_sslstrip')" >
+            &nbsp;&nbsp;&bull; sslstrip <span style="color:#888;">(largely defeated by HSTS)</span>
+
         </form>
     </div>
     
