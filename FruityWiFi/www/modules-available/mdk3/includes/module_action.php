@@ -21,6 +21,7 @@ include "../../../login_check.php";
 include "../../../config/config.php";
 include "../_info_.php";
 include "../../../functions.php";
+include "../../../engagement_scope.php";
 
 include "options_config.php";
 
@@ -53,6 +54,18 @@ if($service != "") {
     */    
     
     if ($action == "start") {
+
+        // Map the saved mode to the mdk3 attack letter, then apply the
+        // engagement scope (fail-closed, #11) BEFORE touching the radio.
+        $mode = ($ss_mode == "mode_d") ? "d" : (($ss_mode == "mode_a") ? "a" : "b");
+        $options = "";
+        $scope = scope_load();
+        $scopeopt = ""; $why = "";
+        if (!scope_to_mdk3($scope, $mode, "$mod_path/includes/scope-mac.list", "$mod_path/includes/scope-ssid.list", $scopeopt, $why)) {
+            @file_put_contents($mod_logs, "[scope] mdk3 refused to start: $why\n", FILE_APPEND);
+            header('Location: ../../action.php?page='.$mod_name);
+            exit;
+        }
 
         // Put the attack radio into monitor mode. It is a dedicated,
         // NM-unmanaged radio (radio roles, docs/DESIGN-czananas.md); mdk3 then
@@ -117,7 +130,11 @@ if($service != "") {
 
         }
         
-        $exec = "$bin_mdk3 $mod_mdk3_iface $mode $options >> $mod_logs &";
+        // The engagement scope is authoritative for targeting: drop any operator
+        // target flags and append the scope's.
+        if ($mode == "d") { $options = preg_replace('/ -[wb] \S+/', '', $options); }
+        if ($mode == "b") { $options = preg_replace('/ -f \S+/', '', $options); }
+        $exec = "$bin_mdk3 $mod_mdk3_iface $mode $options$scopeopt >> $mod_logs &";
 	exec_fruitywifi($exec);
 
     } else if($action == "stop") {

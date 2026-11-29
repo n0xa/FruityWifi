@@ -107,4 +107,47 @@ function scope_to_hostapd_acl($s, $mac_file) {
 function scope_has_ssid($s, $ssid) {
     return in_array(trim((string) $ssid), $s["ssids"], true);
 }
+
+/*
+ * Translate the scope into mdk3 flags for a given attack mode letter.
+ * Returns true and sets $opt (flags to append) on success; false + $why on refuse.
+ *
+ * WARNING: mdk3's flags are INVERTED relative to our terms --
+ *   mdk3 -b <file> = "run test ON these"   = our WHITELIST (attack only these)
+ *   mdk3 -w <file> = "do NOT touch these"  = our BLACKLIST (spare these)
+ */
+function scope_to_mdk3($s, $mode, $mac_file, $ssid_file, &$opt, &$why) {
+    $opt = "";
+    if (!scope_is_configured($s)) {
+        $why = "No engagement scope is set.";
+        return false;
+    }
+
+    if ($mode === "d") {   // deauth amok -- targetable, so it honours either mode
+        @file_put_contents($mac_file, implode("\n", $s["clients"]) . "\n");
+        if ($s["mode"] === "whitelist") {
+            if (empty($s["clients"])) { $why = "Whitelist has no client MACs for mdk3 deauth to target."; return false; }
+            $opt = " -b " . $mac_file;   // attack ONLY the scoped clients
+        } else {
+            $opt = " -w " . $mac_file;   // blacklist: attack all EXCEPT the protected
+        }
+        return true;
+    }
+
+    if ($mode === "b") {   // beacon flood -- broadcast frames, but SSID-scopable
+        if ($s["mode"] === "blacklist") {
+            $why = "Beacon flood is a broadcast; blacklist can't spare a protected SSID.";
+            return false;
+        }
+        if (empty($s["ssids"])) { $why = "Beacon flood under whitelist needs scoped SSIDs to flood."; return false; }
+        @file_put_contents($ssid_file, implode("\n", $s["ssids"]) . "\n");
+        $opt = " -f " . $ssid_file;      // flood ONLY the scoped SSIDs
+        return true;
+    }
+
+    // auth DoS ('a') and anything else target an AP, not a client/SSID -- the
+    // current scope object can't constrain them, so refuse rather than pretend.
+    $why = "mdk3 '" . $mode . "' mode can't be constrained to the engagement scope (no AP/BSSID dimension).";
+    return false;
+}
 ?>
