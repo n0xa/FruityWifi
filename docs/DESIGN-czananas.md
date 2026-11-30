@@ -317,10 +317,15 @@ bus** — the LCD stays a pure display client:
 
 **Top-bar status icons.** The three status slots are live: a **radar** (cyan
 while Kismet recon scans, else grey), a **satellite dish** (cyan 3D / yellow 2D /
-red receiver-but-no-fix / grey if gpsd down or no receiver) and a **car** (cyan
-while wardriving = scanning + a GPS fix). GPS state comes from a dedicated
-**`gpsd-adapter`** that streams gpsd (TCP 2947) and republishes `gps.status` to
-the §5.3 feed, so fix state shows independently of Kismet.
+red receiver-present-but-acquiring / grey if gpsd is down, no receiver, or the
+receiver is **silent**) and a **car** (cyan while wardriving = scanning + a GPS
+fix). GPS state comes from a dedicated **`gpsd-adapter`** that streams gpsd
+(TCP 2947) and republishes `gps.status` to the §5.3 feed, so fix state shows
+independently of Kismet. The adapter distinguishes a **silent** receiver — one
+gpsd has open but that sends no TPV/SKY for >10 s (unpowered or disconnected,
+e.g. the board's extport GPIO power off) — from one that's merely acquiring: the
+dish greys out and the WAR tab shows **"NO DATA — check receiver power"** rather
+than a misleading "acquiring" red. It also reports sats used/in-view.
 
 **Wardrive logging → WiGLE.** Kismet logs continuously to a `.kismet` SQLite
 file (`log_types=kismet`) while the service runs. For those logs to be

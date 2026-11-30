@@ -137,9 +137,10 @@ func main() {
 		bar := ui.Bar{
 			Clock: sysinfo.Clock(), Batt: b.Percent, BattOK: b.Present, Charging: b.Charging,
 			Scanning:   up,
-			Wardriving: up && gps.Mode >= 2,
+			Wardriving: up && gps.Mode >= 2 && !gps.Silent,
 			GpsdUp:     gps.GpsdUp,
 			GpsDevice:  gps.Device,
+			GpsSilent:  gps.Silent,
 			GpsMode:    gps.Mode,
 		}
 		t := ui.Themes[themeOrder[ti]]
@@ -157,13 +158,15 @@ func main() {
 				Channels:  chanRows(pkt.Channels),
 				History:   rateHist,
 				KismetUp:  kismetUp(),
-				GpsUp:     gps.GpsdUp,
-				GpsDevice: gps.Device,
-				GpsMode:   gps.Mode,
-				GpsLat:    gps.Lat,
-				GpsLon:    gps.Lon,
-				GpsSats:   gps.Sats,
-				HideLoc:   hideLoc,
+				GpsUp:      gps.GpsdUp,
+				GpsDevice:  gps.Device,
+				GpsSilent:  gps.Silent,
+				GpsMode:    gps.Mode,
+				GpsLat:     gps.Lat,
+				GpsLon:     gps.Lon,
+				GpsSats:    gps.Sats,
+				GpsSatsVis: gps.SatsVis,
+				HideLoc:    hideLoc,
 			}
 			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:

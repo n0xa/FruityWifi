@@ -71,13 +71,15 @@ type PktStats struct {
 
 // GPS is a gpsd fix snapshot (status bar + wardrive screen).
 type GPS struct {
-	GpsdUp bool
-	Device bool
-	Mode   int // 0/1 none, 2 = 2D, 3 = 3D
-	Lat    float64
-	Lon    float64
-	Sats   int
-	TS     float64
+	GpsdUp  bool
+	Device  bool
+	Silent  bool // device present but sending no data (unpowered/disconnected)
+	Mode    int  // 0/1 none, 2 = 2D, 3 = 3D
+	Lat     float64
+	Lon     float64
+	Sats    int // satellites used
+	SatsVis int // satellites in view
+	TS      float64
 }
 
 // Tailer follows the feed from a byte offset.
@@ -212,13 +214,15 @@ func AsGPS(ev Event) (GPS, bool) {
 	}
 	m := ev.Raw
 	g := GPS{
-		GpsdUp: boolOf(m["gpsd"]),
-		Device: boolOf(m["device"]),
-		Mode:   int(toF(m["mode"])),
-		Lat:    toF(m["lat"]),
-		Lon:    toF(m["lon"]),
-		Sats:   int(toF(m["sats"])),
-		TS:     ev.TS,
+		GpsdUp:  boolOf(m["gpsd"]),
+		Device:  boolOf(m["device"]),
+		Silent:  boolOf(m["silent"]),
+		Mode:    int(toF(m["mode"])),
+		Lat:     toF(m["lat"]),
+		Lon:     toF(m["lon"]),
+		Sats:    int(toF(m["sats"])),
+		SatsVis: int(toF(m["sats_vis"])),
+		TS:      ev.TS,
 	}
 	return g, true
 }

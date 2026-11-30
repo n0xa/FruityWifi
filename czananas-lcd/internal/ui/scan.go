@@ -52,13 +52,15 @@ type ScanData struct {
 	History  []int // recent pkts/sec, oldest..newest (sparkline)
 	KismetUp bool
 	// GPS (wardrive view)
-	GpsUp     bool
-	GpsDevice bool
-	GpsMode   int
-	GpsLat    float64
-	GpsLon    float64
-	GpsSats   int
-	HideLoc   bool // mask coordinates (for photographing the rig)
+	GpsUp      bool
+	GpsDevice  bool
+	GpsSilent  bool
+	GpsMode    int
+	GpsLat     float64
+	GpsLon     float64
+	GpsSats    int
+	GpsSatsVis int
+	HideLoc    bool // mask coordinates (for photographing the rig)
 }
 
 // Scan renders the recon screen for the given view.
@@ -124,16 +126,18 @@ func drawWarView(c *image.RGBA, t Theme, d ScanData) {
 	// GPS block
 	gy := y + 62
 	fillRect(c, 8, gy-8, ScreenW-16, 1, dim(t.Accent, 0.4))
-	label, fcol := gpsFix(t, d.GpsUp, d.GpsDevice, d.GpsMode)
+	label, fcol := gpsFix(t, d.GpsUp, d.GpsDevice, d.GpsSilent, d.GpsMode)
 	text(c, 8, gy, "GPS", dim(t.Text, 0.8), 1)
 	text(c, 44, gy, label, fcol, 1)
-	sats := "sats " + itoa(d.GpsSats)
+	sats := "sats " + itoa(d.GpsSats) + "/" + itoa(d.GpsSatsVis)
 	text(c, ScreenW-8-textWidth(sats, 1), gy, sats, dim(t.Text, 0.7), 1)
 	coord := "position unavailable"
 	ccol := t.Text
 	switch {
 	case d.HideLoc:
 		coord, ccol = "location hidden  [P]", dim(t.Text, 0.6)
+	case d.GpsSilent:
+		coord, ccol = "no data - check receiver power", rgb(0xff9f1c)
 	case d.GpsMode >= 2:
 		coord = ftoa(d.GpsLat, 5) + ", " + ftoa(d.GpsLon, 5)
 	}
@@ -148,12 +152,14 @@ func bigStat(c *image.RGBA, t Theme, cx, y int, num, label string, col color.RGB
 }
 
 // gpsFix returns a fix label and its colour.
-func gpsFix(t Theme, up, device bool, mode int) (string, color.RGBA) {
+func gpsFix(t Theme, up, device, silent bool, mode int) (string, color.RGBA) {
 	switch {
 	case !up:
 		return "GPSD DOWN", dim(t.Text, 0.5)
 	case !device:
 		return "NO RECEIVER", dim(t.Text, 0.5)
+	case silent:
+		return "NO DATA", rgb(0xff9f1c)
 	case mode >= 3:
 		return "3D FIX", t.Palette[3]
 	case mode == 2:

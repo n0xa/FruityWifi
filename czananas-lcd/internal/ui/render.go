@@ -30,7 +30,8 @@ type Bar struct {
 	Wardriving bool // car lit when wardriving (scanning + GPS fix)
 	GpsdUp     bool
 	GpsDevice  bool
-	GpsMode    int // 0/1 none, 2 = 2D, 3 = 3D
+	GpsSilent  bool // receiver present but sending no data
+	GpsMode    int  // 0/1 none, 2 = 2D, 3 = 3D
 }
 
 // Home renders the hex-menu home screen for the given theme with tile `sel`
@@ -104,9 +105,10 @@ func drawTopBar(c *image.RGBA, t Theme, bar Bar) {
 	}
 }
 
-// gpsColor: cyan 3D, yellow 2D, red device-but-no-fix, grey if gpsd down / no device.
+// gpsColor: cyan 3D, yellow 2D, red device-present-but-acquiring; grey if gpsd
+// is down, no receiver, or the receiver is present but silent (no data).
 func gpsColor(t Theme, bar Bar, off color.RGBA) color.RGBA {
-	if !bar.GpsdUp || !bar.GpsDevice {
+	if !bar.GpsdUp || !bar.GpsDevice || bar.GpsSilent {
 		return off
 	}
 	switch {
