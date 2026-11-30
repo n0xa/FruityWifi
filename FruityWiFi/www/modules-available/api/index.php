@@ -21,11 +21,11 @@
 <head>
 <meta charset="utf-8" />
 <title>FruityWiFi</title>
-<script src="../js/jquery.js"></script>
-<script src="../js/jquery-ui.js"></script>
-<link rel="stylesheet" href="../css/jquery-ui.css" />
-<link rel="stylesheet" href="../css/style.css" />
-<link rel="stylesheet" href="../../../style.css" />
+<script src="/js/jquery.js"></script>
+<script src="/js/jquery-ui.js"></script>
+<link rel="stylesheet" href="/css/jquery-ui.css" />
+<link rel="stylesheet" href="/style.css" />
+<link rel="stylesheet" href="/style.css" />
 <link rel="icon" type="image/x-icon" href="../../img/favicon.ico"/>
 <script>
 $(function() {

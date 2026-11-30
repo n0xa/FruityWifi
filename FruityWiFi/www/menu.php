@@ -19,20 +19,20 @@
 <?php
 error_reporting(E_ALL ^ E_NOTICE);
 
-include "login_check.php";
+include_once "/usr/share/fruitywifi/www/login_check.php";
 include_once "/usr/share/fruitywifi/www/config/config.php";
 ?>
-<link rel="stylesheet" href="css/bootstrap.css" />
-<link rel="stylesheet" href="css/bootstrap-menu.css" />
-<link rel="stylesheet" href="css/bootstrap-switch.css" />
+<link rel="stylesheet" href="/css/bootstrap.css" />
+<link rel="stylesheet" href="/css/bootstrap-menu.css" />
+<link rel="stylesheet" href="/css/bootstrap-switch.css" />
       
-<script src="js/bootstrap.js"></script>
-<script src="js/bootstrap-switch.js"></script>
-<script src="js/highlight.js"></script>
-<script src="js/main.js"></script>
+<script src="/js/bootstrap.js"></script>
+<script src="/js/bootstrap-switch.js"></script>
+<script src="/js/highlight.js"></script>
+<script src="/js/main.js"></script>
 
-<link href="style.css" rel="stylesheet" type="text/css">
-<link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+<link href="/style.css" rel="stylesheet" type="text/css">
+<link rel="icon" type="image/x-icon" href="/img/favicon.ico"/>
 
 <style>
 .btn {
@@ -77,12 +77,12 @@ include_once "/usr/share/fruitywifi/www/config/config.php";
         </td>
         <td nowrap>
             <div class="menu" style="padding-left:4px; padding-bottom:0px;" >
-                <a href="page_status.php" class="menu">status</a> | 
-                <a href="page_status_wsdl.php" class="menu">wsdl</a> | 
-                <a href="page_config_adv.php">config</a> | 
-                <a href="page_modules.php">modules</a> | 
-                <a href="page_logs.php">logs</a> | 
-                <a href="logout.php">logout</a> | <?=$version?>
+                <a href="/page_status.php" class="menu">status</a> | 
+                <a href="/page_status_wsdl.php" class="menu">wsdl</a> | 
+                <a href="/page_config_adv.php">config</a> | 
+                <a href="/page_modules.php">modules</a> | 
+                <a href="/page_logs.php">logs</a> | 
+                <a href="/logout.php">logout</a> | <?=$version?>
             </div>
         </td>
     </tr>
@@ -98,19 +98,19 @@ include_once "/usr/share/fruitywifi/www/config/config.php";
         </div>
         <div class="collapse navbar-collapse navbar-menubuilder">
             <ul class="nav navbar-nav navbar-left">
-                <li><a href="page_status.php">status</a>
+                <li><a href="/page_status.php">status</a>
                 </li>
-                <li><a href="page_status_ws.php">status-ws</a>
+                <li><a href="/page_status_ws.php">status-ws</a>
                 </li>
-                <li><a href="page_config_adv.php">config</a>
+                <li><a href="/page_config_adv.php">config</a>
                 </li>
-                <li><a href="page_modules.php">modules</a>
+                <li><a href="/page_modules.php">modules</a>
                 </li>
-                <li><a href="page_scope.php">scope</a>
+                <li><a href="/page_scope.php">scope</a>
                 </li>
-                <li><a href="page_logs.php">logs</a>
+                <li><a href="/page_logs.php">logs</a>
                 </li>
-                <li><a href="logout.php">logout</a>
+                <li><a href="/logout.php">logout</a>
                 </li>
                  <li><a>| <?=$version?></a>
                 </li>
