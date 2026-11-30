@@ -400,6 +400,44 @@ desktop user** and holds no caps; all privilege lives behind PHP today and behin
 the §5.4 polkit units at the end state. The current build is installed by hand
 (`czananas-lcd/packaging/install.sh`) ahead of the `.deb`.
 
+### 5.6 FakeAP — the PineAP-parity rogue AP
+
+**FakeAP** (the LCD tile currently labelled WIRELESS, and the web `mana` module)
+is CZAnanas's PineAP equivalent, built on **`hostapd-mana`** — modern KARMA: it
+answers directed probe requests / associations on our BSSID, and in **loud** mode
+beacons and live-harvests the SSIDs it hears. In the HSTS era KARMA buys less
+than it used to, but respond-to-all + SSID-pool cloning is the heart of PineAP
+and the FakeAP's baseline parity.
+
+**Two lists, kept apart** (as the Pineapple keeps pool ≠ blacklist):
+- **SSID pool** (`conf/pool.json`) — the SSIDs we *advertise / clone*. Pre-seeded
+  with common lures (`Free_WiFi`, `attwifi`, …) and grown by harvest. Each entry
+  carries a state: **active** (beaconed) or **removed** (soft-excluded — not
+  beaconed, but re-activated if it's probed again).
+- **Scope SSID blacklist** (§5.2) — SSIDs we *never* advertise or touch; the
+  destination of the pool's "blacklist" action.
+
+**Harvest loop** (an event-bus-style service): FakeAP runs `hostapd-mana` loud;
+a harvester parses its log output and folds newly-probed SSIDs into `pool.json`,
+**deduplicated**, as **active** — unless the SSID is in the scope blacklist (skip)
+or already present as **removed** (flip back to active, "seen again"). `pool.json`
+is the cross-session memory: on each `hostapd-mana` (re)start it loads the pool's
+active SSIDs as its advertisement list — the list it helped build. Reload is
+restart-based, not live; a running session harvests to `pool.json` for the next.
+
+**Pool management UX** (web + LCD): pick a pooled SSID and either
+- **Remove (temp)** → state `removed`: drops from the ad list until that SSID is
+  probed again, when the harvester restores it.
+- **Blacklist** → removed from `pool.json` *and* added to the scope SSID
+  blacklist: never advertised/cloned again, and the harvester won't re-add it.
+
+**Scope gating:** loud FakeAP answers *all* probers → an untargeted/broadcast
+technique, so it requires `allow_broadcast` and is refused under a whitelist
+(§5.2), like the other broadcast paths. The per-SSID blacklist is surgical
+exclusion within that. (`hostapd-mana`'s `MANA_ACLMODE` could later offer a
+narrower "answer only in-scope clients" mode, but the baseline is PineAP-style
+respond-to-all behind `allow_broadcast`.)
+
 ## 6. Safety & authorized-use stance
 
 CZAnanas is a **dual-use** tool for **authorized** work only: employer-sanctioned
