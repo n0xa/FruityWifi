@@ -74,7 +74,7 @@ $fw_csrf = fw_csrf_token();
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>FruityWifi — Set a password</title>
+	<title>CZAnanas — Set a password</title>
 	<link href="style.css" rel="stylesheet" type="text/css">
 	<style>
 		body { font-family: sans-serif; }
