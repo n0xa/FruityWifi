@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"sort"
+	"strings"
 	"time"
 
 	"czananas-lcd/internal/fb"
@@ -83,6 +84,8 @@ func main() {
 	var pkt feed.PktStats
 	var rateHist []int
 	var gps feed.GPS
+	var wStatus feed.WigleStatus
+	var wTx []feed.WigleTx
 	var lastKismetTS float64
 	ingest := func(evs []feed.Event) (newAlert string) {
 		for _, ev := range evs {
@@ -111,6 +114,12 @@ func main() {
 			}
 			if g, ok := feed.AsGPS(ev); ok {
 				gps = g
+			}
+			if ws, ok := feed.AsWigleStatus(ev); ok {
+				wStatus = ws
+			}
+			if tx, ok := feed.AsWigleTx(ev); ok {
+				wTx = tx
 			}
 		}
 		return
@@ -163,6 +172,11 @@ func main() {
 				GpsSats:    gps.Sats,
 				GpsSatsVis: gps.SatsVis,
 				HideLoc:    hideLoc,
+
+				WigleConfigured: wStatus.Configured,
+				WigleOnline:     wStatus.Online,
+				WigleUser:       wStatus.User,
+				Wigle:           wigleRows(wTx),
 			}
 			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:
@@ -194,6 +208,7 @@ func main() {
 	}
 
 	keys := kbd.Events(logfn)
+	uploadResult := make(chan string, 1)
 	poll := time.NewTicker(1 * time.Second)        // feed + clock/battery
 	anim := time.NewTicker(160 * time.Millisecond) // radar sweep on the Scan screen
 	defer poll.Stop()
@@ -251,6 +266,14 @@ func main() {
 						toast = "LOCATION SHOWN"
 					}
 					toastInfo, toastUntil = true, time.Now().Add(4*time.Second)
+				case ev.Code == input.KeyU && scanView == ui.ScanWigle:
+					if wStatus.Configured {
+						uploadWigle(uploadResult)
+						toast = "UPLOADING..."
+					} else {
+						toast = "SET WIGLE API KEY"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(8*time.Second)
 				default:
 					continue
 				}
@@ -300,6 +323,10 @@ func main() {
 			if screen == scrScan {
 				draw() // animate the sweep
 			}
+		case msg := <-uploadResult:
+			toast, toastInfo = msg, true
+			toastUntil = time.Now().Add(8 * time.Second)
+			draw()
 		}
 	}
 }
@@ -369,6 +396,31 @@ func devRows(m map[string]feed.Device) []ui.DevRow {
 		rows[i] = ui.DevRow{Type: d.DType, Name: d.Name, MAC: d.MAC, Chan: d.Chan, Sig: d.Sig, Pkts: d.Pkts}
 	}
 	return rows
+}
+
+func wigleRows(tx []feed.WigleTx) []ui.WigleRow {
+	rows := make([]ui.WigleRow, len(tx))
+	for i, w := range tx {
+		rows[i] = ui.WigleRow{File: w.File, Status: w.Status, Pct: w.Pct, Wait: w.Wait, Gps: w.Gps}
+	}
+	return rows
+}
+
+// uploadWigle runs the convert+upload helper in the background and sends its
+// one-line result to ch (read by the main loop, so no race with drawing).
+func uploadWigle(ch chan<- string) {
+	go func() {
+		out, err := exec.Command("/usr/local/bin/czananas-wigle-upload").Output()
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			if err != nil {
+				msg = "UPLOAD FAILED"
+			} else {
+				msg = "UPLOAD DONE"
+			}
+		}
+		ch <- msg
+	}()
 }
 
 func chanRows(cs []feed.PktChan) []ui.PktChanRow {

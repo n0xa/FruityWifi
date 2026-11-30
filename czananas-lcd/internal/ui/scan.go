@@ -13,10 +13,11 @@ const (
 	ScanDevices
 	ScanPackets
 	ScanWardrive
+	ScanWigle
 	ScanViews
 )
 
-var scanTabs = [ScanViews]string{"APs", "DEV", "PKT", "WAR"}
+var scanTabs = [ScanViews]string{"APs", "DEV", "PKT", "WAR", "WIG"}
 
 // APRow is one access point (APs view), sourced from Kismet.
 type APRow struct {
@@ -61,6 +62,20 @@ type ScanData struct {
 	GpsSats    int
 	GpsSatsVis int
 	HideLoc    bool // mask coordinates (for photographing the rig)
+	// WiGLE (WIG view)
+	WigleConfigured bool
+	WigleOnline     bool
+	WigleUser       string
+	Wigle           []WigleRow
+}
+
+// WigleRow is one WiGLE upload transaction (WIG view).
+type WigleRow struct {
+	File   string
+	Status string // W/P/D/E
+	Pct    int
+	Wait   int
+	Gps    int // discoveredGps (new geolocated APs)
 }
 
 // Scan renders the recon screen for the given view.
@@ -71,7 +86,7 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 
 	// header: title, view tabs, live radar
 	text(c, 8, alHdrY, "SCAN", t.Palette[2], 1)
-	counts := [ScanViews]int{len(d.APs), len(d.Devices), d.Rate, len(d.Devices)}
+	counts := [ScanViews]int{len(d.APs), len(d.Devices), d.Rate, len(d.Devices), len(d.Wigle)}
 	tx := 8 + textWidth("SCAN  ", 1)
 	for i, lab := range scanTabs {
 		if i == view {
@@ -98,11 +113,108 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 		drawPktView(c, t, d, scroll)
 	case ScanWardrive:
 		drawWarView(c, t, d)
+	case ScanWigle:
+		drawWigView(c, t, d, scroll)
 	default:
 		drawAPView(c, t, d, scroll)
 	}
 	footerScan(c, t, view, d.KismetUp)
 	return c
+}
+
+func drawWigView(c *image.RGBA, t Theme, d ScanData, scroll int) {
+	if !d.WigleConfigured {
+		text(c, (ScreenW-textWidth("WIGLE NOT CONFIGURED", 1))/2, 74, "WIGLE NOT CONFIGURED", dim(t.Text, 0.7), 1)
+		sub := "add API key to /etc/czananas/wigle.env"
+		text(c, (ScreenW-textWidth(sub, 1))/2, 92, sub, dim(t.Text, 0.4), 1)
+		return
+	}
+	// headline: new nets contributed (sum of discoveredGps across done uploads)
+	sumGps := 0
+	for _, w := range d.Wigle {
+		if w.Status == "D" {
+			sumGps += w.Gps
+		}
+	}
+	y := barH + 24
+	text(c, 8, y, itoa(sumGps), t.Palette[3], 2)
+	text(c, 8+textWidth(itoa(sumGps), 2)+4, y+7, "new nets", dim(t.Text, 0.7), 1)
+	who := d.WigleUser
+	if !d.WigleOnline {
+		who = "offline"
+	}
+	text(c, ScreenW-8-textWidth(who, 1), y+7, who, dim(t.Text, 0.55), 1)
+
+	// transaction list
+	top := barH + 50
+	rowH := 16
+	vis := (ScreenH - 14 - top) / rowH
+	scroll = clampScroll(scroll, len(d.Wigle))
+	for i := 0; i < vis && scroll+i < len(d.Wigle); i++ {
+		drawWigRow(c, t, top+i*rowH, d.Wigle[scroll+i])
+	}
+	drawScrollbarAt(c, t, len(d.Wigle), scroll, top, vis*rowH, vis)
+}
+
+func drawWigRow(c *image.RGBA, t Theme, y int, w WigleRow) {
+	col := wigColor(t, w.Status)
+	fillRect(c, 8, y+2, 6, 6, col)
+	text(c, 20, y, truncate(wigShortFile(w.File), 22), t.Text, 1)
+	val := wigValue(w)
+	text(c, ScreenW-10-textWidth(val, 1), y, val, col, 1)
+}
+
+func wigColor(t Theme, status string) color.RGBA {
+	switch status {
+	case "D":
+		return rgb(0x3ddb6e) // done = green
+	case "P":
+		return t.Palette[3] // processing = cyan
+	case "W":
+		return rgb(0xff9f1c) // queued = orange
+	default:
+		return rgb(0xff3b30) // error/unknown = red
+	}
+}
+
+func wigValue(w WigleRow) string {
+	switch w.Status {
+	case "D":
+		return "+" + itoa(w.Gps)
+	case "P":
+		return itoa(w.Pct) + "%"
+	case "W":
+		return "wait " + itoa(w.Wait)
+	default:
+		return "ERR"
+	}
+}
+
+// wigShortFile strips WiGLE's numeric upload prefix and the .csv/.kismet tails.
+func wigShortFile(f string) string {
+	if i := indexByte(f, '_'); i >= 0 && i < 14 { // "1796001602_..."
+		f = f[i+1:]
+	}
+	for _, suf := range []string{".kismet.csv", ".csv", ".kismet"} {
+		if hasSuffix(f, suf) {
+			f = f[:len(f)-len(suf)]
+			break
+		}
+	}
+	return f
+}
+
+func indexByte(s string, b byte) int {
+	for i := 0; i < len(s); i++ {
+		if s[i] == b {
+			return i
+		}
+	}
+	return -1
+}
+
+func hasSuffix(s, suf string) bool {
+	return len(s) >= len(suf) && s[len(s)-len(suf):] == suf
 }
 
 func drawWarView(c *image.RGBA, t Theme, d ScanData) {
@@ -337,8 +449,11 @@ func footerScan(c *image.RGBA, t Theme, view int, scanning bool) {
 		act = "S stop"
 	}
 	left := act + "  Z/C tab  F/X scroll"
-	if view == ScanWardrive {
+	switch view {
+	case ScanWardrive:
 		left = act + "  Z/C tab  P hide-loc"
+	case ScanWigle:
+		left = act + "  Z/C tab  U upload"
 	}
 	text(c, 8, y, left, dim(t.Text, 0.5), 1)
 	hint := "Esc back"

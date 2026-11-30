@@ -27,6 +27,7 @@ const (
 	KeyBksp  = 14
 	KeyTab   = 15
 	KeyT     = 20
+	KeyU     = 22
 	KeyP     = 25
 	KeyEnter = 28
 	KeyS     = 31

@@ -342,6 +342,17 @@ WiGLE. The car icon (scanning + fix) therefore marks when the log is actually
 accumulating uploadable data. Still TODO: a WiGLE export/submit path and
 `.kismet` log-size management (~140 MB/hr).
 
+**WiGLE upload (WIG tab).** The `.kismet` logs are converted and submitted to
+WiGLE from the device. `eventbus/czananas-wigle-upload` (run as the operator on
+the WIG tab's **`u`** key) converts the newest log with `kismetdb_to_wiglecsv`
+and POSTs the CSV to `api.wigle.net/api/v2/file/upload`; `eventbus/wigle-adapter`
+(User=nobody, creds via `wigle.env`) polls `/file/transactions` and republishes
+`wigle.transactions`/`wigle.status`. The WIG tab shows each upload's state —
+**W** queued (`wait` = N ahead), **P** processing (`percentDone`), **D** done,
+**E** error — and headlines the sum of **`discoveredGps`** (newly geolocated APs,
+the WiGLE leaderboard metric) across completed uploads. Credentials live only in
+`/etc/czananas/wigle.env` (gitignored; template `eventbus/wigle.env.example`).
+
 **Scan controls.** From any Scan tab, **`s`** starts/stops recon capture.
 Because the LCD is unprivileged (§5.4), it can't manage a system unit directly;
 a scoped polkit rule (`eventbus/49-czananas-kismet.rules`, installed to

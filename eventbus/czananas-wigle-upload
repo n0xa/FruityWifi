@@ -1,0 +1,56 @@
+#!/bin/bash
+# czananas-wigle-upload -- convert the latest .kismet log to WiGLE CSV and upload
+# it (docs/DESIGN-czananas.md §5.5). Run as the operator (kali): needs the logs,
+# network, and the WiGLE creds in /etc/czananas/wigle.env. The on-screen app
+# execs this on the WIG tab's `u` key; the next transactions poll shows it.
+#
+# Usage: czananas-wigle-upload [file.kismet]   (default: newest in KISMET_LOG_DIR)
+# Prints one line: "OK <transId>" or "FAIL <reason>"; exit 0 on success.
+set -euo pipefail
+
+ENVFILE=/etc/czananas/wigle.env
+# shellcheck disable=SC1090
+[ -r "$ENVFILE" ] && . "$ENVFILE"
+
+if [ -z "${WIGLE_NAME:-}" ] || [ -z "${WIGLE_TOKEN:-}" ]; then
+    echo "FAIL no API key (set WIGLE_NAME/WIGLE_TOKEN in $ENVFILE)"
+    exit 1
+fi
+LOGDIR="${KISMET_LOG_DIR:-/home/kali/kismet-logs}"
+
+IN="${1:-}"
+if [ -z "$IN" ]; then
+    IN="$(ls -t "$LOGDIR"/*.kismet 2>/dev/null | head -1 || true)"
+fi
+if [ -z "$IN" ] || [ ! -r "$IN" ]; then
+    echo "FAIL no readable .kismet log in $LOGDIR"
+    exit 1
+fi
+
+CSV="/tmp/$(basename "$IN").csv"
+trap 'rm -f "$CSV"' EXIT
+
+if ! kismetdb_to_wiglecsv --in "$IN" --out "$CSV" >/dev/null 2>&1; then
+    echo "FAIL convert (kismetdb_to_wiglecsv)"
+    exit 1
+fi
+
+RESP="$(curl -s --max-time 120 -H 'Accept:application/json' \
+    -u "${WIGLE_NAME}:${WIGLE_TOKEN}" --basic \
+    https://api.wigle.net/api/v2/file/upload -F "file=@${CSV}")" || {
+    echo "FAIL upload (network)"
+    exit 1
+}
+
+printf '%s' "$RESP" | python3 -c '
+import sys, json
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    print("FAIL bad response"); sys.exit(1)
+if not d.get("success"):
+    print("FAIL", (d.get("message") or d.get("warning") or "rejected")[:60]); sys.exit(1)
+tr = (d.get("results", {}) or {}).get("transids") or []
+tid = tr[0].get("transId", "?") if tr else "?"
+print("OK", tid)
+'

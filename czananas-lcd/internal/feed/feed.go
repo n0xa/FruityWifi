@@ -207,6 +207,73 @@ func AsPktStats(ev Event) (PktStats, bool) {
 	return p, true
 }
 
+// WigleStatus is the WiGLE adapter heartbeat (WIG view).
+type WigleStatus struct {
+	Configured bool
+	Online     bool
+	User       string
+	Error      string
+	TS         float64
+}
+
+// WigleTx is one WiGLE upload transaction.
+type WigleTx struct {
+	Transid  string
+	File     string
+	Status   string // W queued / P processing / D done / E error
+	Pct      int
+	Wait     int
+	Gps      int // discoveredGps -- new geolocated APs (leaderboard)
+	TotalGps int
+	Gen      int // new cell towers
+	Bt       int // new bluetooth
+}
+
+// AsWigleStatus distils a wigle.status event.
+func AsWigleStatus(ev Event) (WigleStatus, bool) {
+	if ev.Type != "wigle.status" {
+		return WigleStatus{}, false
+	}
+	m := ev.Raw
+	return WigleStatus{
+		Configured: boolOf(m["configured"]),
+		Online:     boolOf(m["online"]),
+		User:       str(m["user"]),
+		Error:      str(m["error"]),
+		TS:         ev.TS,
+	}, true
+}
+
+// AsWigleTx distils a wigle.transactions event into the upload list.
+func AsWigleTx(ev Event) ([]WigleTx, bool) {
+	if ev.Type != "wigle.transactions" {
+		return nil, false
+	}
+	raw, ok := ev.Raw["items"].([]any)
+	if !ok {
+		return nil, true // empty list is valid
+	}
+	var out []WigleTx
+	for _, it := range raw {
+		m, ok := it.(map[string]any)
+		if !ok {
+			continue
+		}
+		out = append(out, WigleTx{
+			Transid:  str(m["transid"]),
+			File:     str(m["file"]),
+			Status:   str(m["status"]),
+			Pct:      int(toF(m["pct"])),
+			Wait:     int(toF(m["wait"])),
+			Gps:      int(toF(m["gps"])),
+			TotalGps: int(toF(m["totalGps"])),
+			Gen:      int(toF(m["gen"])),
+			Bt:       int(toF(m["bt"])),
+		})
+	}
+	return out, true
+}
+
 // AsGPS distils a gps.status event into a GPS snapshot.
 func AsGPS(ev Event) (GPS, bool) {
 	if ev.Type != "gps.status" {

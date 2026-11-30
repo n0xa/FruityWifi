@@ -1,0 +1,29 @@
+[Unit]
+Description=CZAnanas WiGLE -> event-bus adapter (upload status)
+Documentation=https://github.com/n0xa/FruityWifi/blob/master/docs/DESIGN-czananas.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# WiGLE creds live in /etc/czananas/wigle.env (read by systemd as root). '-' =
+# start even if absent (the adapter then just reports "not configured").
+EnvironmentFile=-/etc/czananas/wigle.env
+Environment=CZ_EVENT_DIR=/run/czananas
+ExecStart=/usr/bin/python3 /usr/share/czananas/eventbus/wigle-adapter.py
+Restart=on-failure
+RestartSec=10
+
+# Pure REST client to api.wigle.net -- no privileges (§5.4). Writes the feed as
+# nobody (owns /run/czananas).
+User=nobody
+Group=nogroup
+RuntimeDirectory=czananas
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
