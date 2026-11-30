@@ -1,0 +1,46 @@
+# ===== Secrets & local config — NEVER commit =====
+# Real values live only on the device (/etc/czananas/*.env, ~/.kismet, etc.).
+# This repo is PUBLIC. Only the *.example templates (with empty values) are tracked.
+*.env
+!*.env.example
+wigle.env
+kismet-adapter.env
+bettercap-adapter.env
+# Kismet / gpsd auth + session state
+kismet_httpd.conf
+*_httpd.conf
+session.db
+kismet_server_id.conf
+# Generic secret material
+*.secret
+*.token
+*_token
+*.pem
+*.key
+*.pkey
+*.p12
+credentials*.json
+secrets*.json
+*.apikey
+
+# ===== Capture data — contains BSSIDs/locations/PII, never commit =====
+*.kismet
+*.kismet-journal
+*.wiglecsv
+*-wigle.csv
+*.pcap
+*.pcapng
+kismet-logs/
+czananas-deploy/
+
+# ===== Operator engagement scope instances (ship only the empty default) =====
+# The tracked conf/engagement-scope.json is the factory default; real instances
+# with target MACs/SSIDs stay on the device.
+conf/engagement-scope.local.json
+
+# ===== Build / tooling artifacts =====
+# (Go build output + preview PNGs are handled by czananas-lcd/.gitignore, scoped
+# to that dir so the app's own tracked images aren't affected.)
+__pycache__/
+*.pyc
+*.pyo
