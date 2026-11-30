@@ -86,7 +86,7 @@ if($service != "") {
         exec_fruitywifi($exec);
 
         $exec = "/etc/init.d/tor restart";
-        //$exec = "$bin_tor --defaults-torrc /usr/share/FruityWifi/www/modules/tor/includes/torrc >/dev/null &";
+        //$exec = "$bin_tor --defaults-torrc /usr/share/fruitywifi/www/modules/tor/includes/torrc >/dev/null &";
         $exec = "$bin_tor -f $mod_path/includes/torrc >/dev/null &";
         //exec("$bin_danger \"$exec\"" ); //DEPRECATED
         exec_fruitywifi($exec);

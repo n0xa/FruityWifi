@@ -75,7 +75,7 @@ if($service == "squid3") {
         exec_fruitywifi($exec);
         // print "http://10.0.0.1:80/tmp/$pid-$count.js\n";
 	
-        //$exec = "$bin_squid3 -f /usr/share/FruityWifi/conf/squid.conf &";
+        //$exec = "$bin_squid3 -f /usr/share/fruitywifi/conf/squid.conf &";
         $exec = "$bin_squid3 -f $mod_path/includes/squid.conf &";
         //exec("$bin_danger \"$exec\"" ); //DEPRECATED
         exec_fruitywifi($exec);

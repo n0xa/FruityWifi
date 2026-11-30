@@ -49,7 +49,7 @@ if ($type == "inject") {
     }
 
     $exec = "cat /usr/share/fruitywifi/www/modules/sslstrip/includes/inject.txt";
-    //exec("/usr/share/FruityWifi/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
+    //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
     $dump = exec_fruitywifi($exec);
     
     echo json_encode($dump);
