@@ -82,9 +82,18 @@ if [ -z "$IN" ]; then
 fi
 
 CSV="$LOGDIR/$(basename "$IN").csv"
-if ! kismetdb_to_wiglecsv --in "$IN" --out "$CSV" >/dev/null 2>&1; then
-    echo "FAIL convert (kismetdb_to_wiglecsv)"
-    exit 1
+# A GPS-less capture converts to a header-only CSV (WiGLE rows need a location),
+# and kismetdb_to_wiglecsv may exit non-zero -- so judge by the output, not the
+# exit code. No data rows -> nothing to upload: quarantine the log in nogps/.
+kismetdb_to_wiglecsv --in "$IN" --out "$CSV" >/dev/null 2>&1 || true
+rows=0
+[ -f "$CSV" ] && rows=$(( $(wc -l < "$CSV" 2>/dev/null || echo 0) - 2 ))  # minus 2 header lines
+if [ "$rows" -lt 1 ]; then
+    rm -f "$CSV"
+    mkdir -p "$LOGDIR/nogps"
+    mv -f "$IN" "$LOGDIR/nogps/"
+    echo "NO GPS $(basename "$IN") (moved to nogps/)"
+    exit 0
 fi
 mv -f "$IN" "$PROCESSED/"
 upload_csv "$CSV"

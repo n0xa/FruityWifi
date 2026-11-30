@@ -173,6 +173,8 @@ func wigColor(t Theme, state string) color.RGBA {
 		return t.Palette[0] // capturing now
 	case "NEW":
 		return rgb(0xffd23f) // captured, needs processing
+	case "NOGPS":
+		return dim(t.Text, 0.4) // no location data -- unuploadable
 	case "READY":
 		return t.Palette[3] // converted, ready to upload
 	case "W":
@@ -194,6 +196,8 @@ func wigValue(w WigleRow) string {
 		return "live"
 	case "NEW":
 		return itoa(w.MB) + "M"
+	case "NOGPS":
+		return "no gps"
 	case "READY":
 		return "ready"
 	case "W":

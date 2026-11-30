@@ -351,7 +351,12 @@ file's folder *is* its status — no database, greppable by hand.
 `eventbus/czananas-wigle-upload` (run as the operator on the WIG tab's **`u`**
 key) advances this by one step: upload a waiting CSV if there is one, else
 convert the newest **closed** `.kismet` (never the live DB — journal_mode=delete
-can lock, so a `/proc/<pid>/fd` check refuses it) and upload that. Convert-only
+can lock, so a `/proc/<pid>/fd` check refuses it) and upload that. A GPS-less
+capture converts to a header-only CSV (WiGLE rows need a location) — judged by
+output rows, not exit code — and is quarantined in **`nogps/`** instead of
+`processed/`, with no upload attempted (the WIG tab shows it as **NOGPS** so it
+can be `rm`'d). Log rotation is intentionally absent: all-day wardrives produce
+~1 GB of logs and that's expected. Convert-only
 survives offline (CSV waits in the root for the next online `u`).
 `eventbus/wigle-adapter` (User=nobody, creds via `wigle.env`) polls
 `/file/transactions` and republishes `wigle.transactions`/`wigle.status`. The

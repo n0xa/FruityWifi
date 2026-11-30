@@ -446,6 +446,12 @@ func wigleLogRows(scanning bool, tx []feed.WigleTx) []ui.WigleRow {
 		}
 		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: st, MB: int(f.size >> 20)})
 	}
+	for n, f := range statGlob(filepath.Join(dir, "nogps", "*.kismet")) {
+		if n >= 6 {
+			break
+		}
+		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: "NOGPS", MB: int(f.size >> 20)})
+	}
 	for _, f := range statGlob(filepath.Join(dir, "*.csv")) {
 		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: "READY", MB: int(f.size >> 20)})
 	}
