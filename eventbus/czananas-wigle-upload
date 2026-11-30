@@ -1,56 +1,90 @@
 #!/bin/bash
-# czananas-wigle-upload -- convert the latest .kismet log to WiGLE CSV and upload
-# it (docs/DESIGN-czananas.md §5.5). Run as the operator (kali): needs the logs,
-# network, and the WiGLE creds in /etc/czananas/wigle.env. The on-screen app
-# execs this on the WIG tab's `u` key; the next transactions poll shows it.
+# czananas-wigle-upload -- advance the WiGLE pipeline by one step, using the
+# folder as the state machine (docs/DESIGN-czananas.md §5.5):
 #
-# Usage: czananas-wigle-upload [file.kismet]   (default: newest in KISMET_LOG_DIR)
-# Prints one line: "OK <transId>" or "FAIL <reason>"; exit 0 on success.
+#   kismet-logs/*.kismet            a capture (the live one stays here, open)
+#   kismet-logs/processed/*.kismet  converted to CSV (kismet moved here)
+#   kismet-logs/*.kismet.csv        CSV awaiting upload
+#   kismet-logs/uploaded/*.csv      uploaded to WiGLE
+#
+# One run does the next pending thing: upload a waiting CSV if there is one,
+# else convert the newest CLOSED .kismet (never the live DB) and upload that.
+# Run as the operator (kali): needs the logs, network, and WiGLE creds in
+# /etc/czananas/wigle.env. Prints one line: "OK <transId>" / "SAVED <csv>" /
+# "FAIL <reason>"; exit 0 on success.
 set -euo pipefail
 
 ENVFILE=/etc/czananas/wigle.env
 # shellcheck disable=SC1090
 [ -r "$ENVFILE" ] && . "$ENVFILE"
-
 if [ -z "${WIGLE_NAME:-}" ] || [ -z "${WIGLE_TOKEN:-}" ]; then
     echo "FAIL no API key (set WIGLE_NAME/WIGLE_TOKEN in $ENVFILE)"
     exit 1
 fi
-LOGDIR="${KISMET_LOG_DIR:-/home/kali/kismet-logs}"
 
-IN="${1:-}"
-if [ -z "$IN" ]; then
-    IN="$(ls -t "$LOGDIR"/*.kismet 2>/dev/null | head -1 || true)"
+LOGDIR="${KISMET_LOG_DIR:-/home/kali/kismet-logs}"
+PROCESSED="$LOGDIR/processed"
+UPLOADED="$LOGDIR/uploaded"
+mkdir -p "$PROCESSED" "$UPLOADED"
+
+# upload_csv <csv>: POST to WiGLE; on success move to uploaded/ and print OK.
+upload_csv() {
+    local csv="$1" resp
+    resp="$(curl -s --max-time 120 -H 'Accept:application/json' \
+        -u "${WIGLE_NAME}:${WIGLE_TOKEN}" --basic \
+        https://api.wigle.net/api/v2/file/upload -F "file=@${csv}")" || {
+        echo "SAVED $(basename "$csv") (upload failed: network)"
+        exit 1
+    }
+    local tid
+    tid="$(printf '%s' "$resp" | python3 -c '
+import sys, json
+try: d = json.load(sys.stdin)
+except Exception: print("ERR"); sys.exit(0)
+if not d.get("success"): print("ERR"); sys.exit(0)
+tr = (d.get("results", {}) or {}).get("transids") or []
+print(tr[0].get("transId", "?") if tr else "?")
+')"
+    if [ "$tid" = "ERR" ] || [ -z "$tid" ]; then
+        echo "SAVED $(basename "$csv") (upload rejected)"
+        exit 1
+    fi
+    mv -f "$csv" "$UPLOADED/"
+    echo "OK $tid"
+    exit 0
+}
+
+# 1) a CSV already waiting in the root -> just upload it.
+CSV="$(ls -t "$LOGDIR"/*.csv 2>/dev/null | head -1 || true)"
+if [ -n "$CSV" ]; then
+    upload_csv "$CSV"
 fi
-if [ -z "$IN" ] || [ ! -r "$IN" ]; then
-    echo "FAIL no readable .kismet log in $LOGDIR"
+
+# 2) otherwise convert the newest CLOSED .kismet (skip the live DB).
+LIVE=""
+KPID="$(pgrep -x kismet || true)"
+if [ -n "$KPID" ]; then
+    for fd in /proc/"$KPID"/fd/*; do
+        t="$(readlink -f "$fd" 2>/dev/null || true)"
+        case "$t" in *.kismet) LIVE="$t" ;; esac
+    done
+fi
+IN=""
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    [ "$(readlink -f "$f")" = "$LIVE" ] && continue
+    IN="$f"; break
+done < <(ls -t "$LOGDIR"/*.kismet 2>/dev/null || true)
+
+if [ -z "$IN" ]; then
+    echo "FAIL nothing to upload (stop the scan to process the live log)"
     exit 1
 fi
 
-CSV="/tmp/$(basename "$IN").csv"
-trap 'rm -f "$CSV"' EXIT
-
+CSV="$LOGDIR/$(basename "$IN").csv"
 if ! kismetdb_to_wiglecsv --in "$IN" --out "$CSV" >/dev/null 2>&1; then
     echo "FAIL convert (kismetdb_to_wiglecsv)"
     exit 1
 fi
-
-RESP="$(curl -s --max-time 120 -H 'Accept:application/json' \
-    -u "${WIGLE_NAME}:${WIGLE_TOKEN}" --basic \
-    https://api.wigle.net/api/v2/file/upload -F "file=@${CSV}")" || {
-    echo "FAIL upload (network)"
-    exit 1
-}
-
-printf '%s' "$RESP" | python3 -c '
-import sys, json
-try:
-    d = json.load(sys.stdin)
-except Exception:
-    print("FAIL bad response"); sys.exit(1)
-if not d.get("success"):
-    print("FAIL", (d.get("message") or d.get("warning") or "rejected")[:60]); sys.exit(1)
-tr = (d.get("results", {}) or {}).get("transids") or []
-tid = tr[0].get("transId", "?") if tr else "?"
-print("OK", tid)
-'
+mv -f "$IN" "$PROCESSED/"
+upload_csv "$CSV"

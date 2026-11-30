@@ -342,17 +342,26 @@ WiGLE. The car icon (scanning + fix) therefore marks when the log is actually
 accumulating uploadable data. Still TODO: a WiGLE export/submit path and
 `.kismet` log-size management (~140 MB/hr).
 
-**WiGLE upload (WIG tab).** The `.kismet` logs are converted and submitted to
-WiGLE from the device. `eventbus/czananas-wigle-upload` (run as the operator on
-the WIG tab's **`u`** key) converts the newest log with `kismetdb_to_wiglecsv`
-and POSTs the CSV to `api.wigle.net/api/v2/file/upload`; `eventbus/wigle-adapter`
-(User=nobody, creds via `wigle.env`) polls `/file/transactions` and republishes
-`wigle.transactions`/`wigle.status`. The WIG tab shows each upload's state —
-**W** queued (`wait` = N ahead), **P** processing (`percentDone`), **D** done,
-**E** error — and headlines the sum of **`discoveredGps`** (newly geolocated APs,
-the WiGLE leaderboard metric) across completed uploads. The poll is lazy (15 min
-default, `WIGLE_POLL`); the tab's **`r`** key forces an immediate refresh by
-restarting the adapter (polkit-scoped, which also re-reads `wigle.env`).
+**WiGLE upload (WIG tab).** The pipeline is a **folder-as-state-machine** (a
+decade-proven, unix-native pattern): `kismet-logs/*.kismet` is a raw capture
+(the live one stays here, open); converting it with `kismetdb_to_wiglecsv`
+produces a `*.kismet.csv` in the root and **moves the `.kismet` into
+`processed/`**; a successful upload **moves the CSV into `uploaded/`**. So a
+file's folder *is* its status — no database, greppable by hand.
+`eventbus/czananas-wigle-upload` (run as the operator on the WIG tab's **`u`**
+key) advances this by one step: upload a waiting CSV if there is one, else
+convert the newest **closed** `.kismet` (never the live DB — journal_mode=delete
+can lock, so a `/proc/<pid>/fd` check refuses it) and upload that. Convert-only
+survives offline (CSV waits in the root for the next online `u`).
+`eventbus/wigle-adapter` (User=nobody, creds via `wigle.env`) polls
+`/file/transactions` and republishes `wigle.transactions`/`wigle.status`. The
+WIG tab reads the folders directly and merges WiGLE's per-upload status:
+**LIVE** / **NEW** / **READY** (local pipeline state) then **W** queued
+(`wait` = N ahead) / **P** processing (`percentDone`) / **D** done / **E** error,
+headlining the sum of **`discoveredGps`** (newly geolocated APs, the WiGLE
+leaderboard metric) across completed uploads. The poll is lazy (15 min default,
+`WIGLE_POLL`); the tab's **`r`** key forces an immediate refresh by restarting
+the adapter (polkit-scoped, which also re-reads `wigle.env`).
 Credentials live only in `/etc/czananas/wigle.env` (gitignored; template
 `eventbus/wigle.env.example`).
 

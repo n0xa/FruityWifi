@@ -69,13 +69,16 @@ type ScanData struct {
 	Wigle           []WigleRow
 }
 
-// WigleRow is one WiGLE upload transaction (WIG view).
+// WigleRow is one item in the WiGLE pipeline, its state given by which folder it
+// lives in (LIVE/NEW/READY local) merged with WiGLE's status (W/P/D/E) once
+// uploaded (WIG view).
 type WigleRow struct {
-	File   string
-	Status string // W/P/D/E
-	Pct    int
-	Wait   int
-	Gps    int // discoveredGps (new geolocated APs)
+	Name  string
+	State string // LIVE | NEW | READY | W | P | D | E | UP
+	Gps   int    // discoveredGps (uploaded + done)
+	Pct   int
+	Wait  int
+	MB    int // size, for local captures/CSVs
 }
 
 // Scan renders the recon screen for the given view.
@@ -132,7 +135,7 @@ func drawWigView(c *image.RGBA, t Theme, d ScanData, scroll int) {
 	// headline: new nets contributed (sum of discoveredGps across done uploads)
 	sumGps := 0
 	for _, w := range d.Wigle {
-		if w.Status == "D" {
+		if w.State == "D" {
 			sumGps += w.Gps
 		}
 	}
@@ -157,36 +160,52 @@ func drawWigView(c *image.RGBA, t Theme, d ScanData, scroll int) {
 }
 
 func drawWigRow(c *image.RGBA, t Theme, y int, w WigleRow) {
-	col := wigColor(t, w.Status)
+	col := wigColor(t, w.State)
 	fillRect(c, 8, y+2, 6, 6, col)
-	text(c, 20, y, truncate(wigShortFile(w.File), 22), t.Text, 1)
+	text(c, 20, y, truncate(wigShortFile(w.Name), 22), t.Text, 1)
 	val := wigValue(w)
 	text(c, ScreenW-10-textWidth(val, 1), y, val, col, 1)
 }
 
-func wigColor(t Theme, status string) color.RGBA {
-	switch status {
-	case "D":
-		return rgb(0x3ddb6e) // done = green
-	case "P":
-		return t.Palette[3] // processing = cyan
+func wigColor(t Theme, state string) color.RGBA {
+	switch state {
+	case "LIVE":
+		return t.Palette[0] // capturing now
+	case "NEW":
+		return rgb(0xffd23f) // captured, needs processing
+	case "READY":
+		return t.Palette[3] // converted, ready to upload
 	case "W":
-		return rgb(0xff9f1c) // queued = orange
+		return rgb(0xff9f1c) // queued at WiGLE
+	case "P":
+		return t.Palette[3] // processing
+	case "D":
+		return rgb(0x3ddb6e) // done
+	case "E":
+		return rgb(0xff3b30) // error
 	default:
-		return rgb(0xff3b30) // error/unknown = red
+		return dim(t.Text, 0.5) // UP / unknown
 	}
 }
 
 func wigValue(w WigleRow) string {
-	switch w.Status {
-	case "D":
-		return "+" + itoa(w.Gps)
-	case "P":
-		return itoa(w.Pct) + "%"
+	switch w.State {
+	case "LIVE":
+		return "live"
+	case "NEW":
+		return itoa(w.MB) + "M"
+	case "READY":
+		return "ready"
 	case "W":
 		return "wait " + itoa(w.Wait)
-	default:
+	case "P":
+		return itoa(w.Pct) + "%"
+	case "D":
+		return "+" + itoa(w.Gps)
+	case "E":
 		return "ERR"
+	default:
+		return "up"
 	}
 }
 

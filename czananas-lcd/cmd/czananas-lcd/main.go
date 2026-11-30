@@ -17,6 +17,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -176,7 +177,9 @@ func main() {
 				WigleConfigured: wStatus.Configured,
 				WigleOnline:     wStatus.Online,
 				WigleUser:       wStatus.User,
-				Wigle:           wigleRows(wTx),
+			}
+			if scanView == ui.ScanWigle {
+				sd.Wigle = wigleLogRows(up, wTx)
 			}
 			frame = ui.Scan(t, bar, sd, scroll, scanView, sweep)
 		default:
@@ -401,10 +404,62 @@ func devRows(m map[string]feed.Device) []ui.DevRow {
 	return rows
 }
 
-func wigleRows(tx []feed.WigleTx) []ui.WigleRow {
-	rows := make([]ui.WigleRow, len(tx))
-	for i, w := range tx {
-		rows[i] = ui.WigleRow{File: w.File, Status: w.Status, Pct: w.Pct, Wait: w.Wait, Gps: w.Gps}
+func kismetLogDir() string {
+	if h := os.Getenv("HOME"); h != "" {
+		return filepath.Join(h, "kismet-logs")
+	}
+	return "/home/kali/kismet-logs"
+}
+
+type fileInfo struct {
+	path  string
+	size  int64
+	mtime time.Time
+}
+
+func statGlob(pattern string) []fileInfo {
+	paths, _ := filepath.Glob(pattern)
+	out := make([]fileInfo, 0, len(paths))
+	for _, p := range paths {
+		fi, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		out = append(out, fileInfo{p, fi.Size(), fi.ModTime()})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].mtime.After(out[j].mtime) })
+	return out
+}
+
+// wigleLogRows reads the kismet-logs folders (the pipeline state machine) and
+// merges in WiGLE's per-upload status: root *.kismet = NEW (newest = LIVE while
+// scanning), root *.csv = READY, uploaded/*.csv = W/P/D/E (from the feed).
+func wigleLogRows(scanning bool, tx []feed.WigleTx) []ui.WigleRow {
+	dir := kismetLogDir()
+	var rows []ui.WigleRow
+	for i, f := range statGlob(filepath.Join(dir, "*.kismet")) {
+		st := "NEW"
+		if scanning && i == 0 {
+			st = "LIVE"
+		}
+		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: st, MB: int(f.size >> 20)})
+	}
+	for _, f := range statGlob(filepath.Join(dir, "*.csv")) {
+		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: "READY", MB: int(f.size >> 20)})
+	}
+	for n, f := range statGlob(filepath.Join(dir, "uploaded", "*.csv")) {
+		if n >= 12 {
+			break
+		}
+		base := filepath.Base(f.path)
+		r := ui.WigleRow{Name: base, State: "UP"}
+		for _, t := range tx {
+			if t.File != "" && strings.Contains(t.File, base) {
+				r.State, r.Gps, r.Pct, r.Wait = t.Status, t.Gps, t.Pct, t.Wait
+				break
+			}
+		}
+		rows = append(rows, r)
 	}
 	return rows
 }
