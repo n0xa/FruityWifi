@@ -27,6 +27,14 @@
     This file is pure library (no output, no side effects on include).
 */
 
+// Include guard: callers use plain include (not include_once), and a request can
+// pull this in twice (the first-run gate require_once's it; a module's action
+// chain then plain-includes it). A `return` guard does NOT help -- top-level
+// functions are early-bound at compile time, before it runs -- so wrap the whole
+// library in function_exists(): conditional declarations are late-bound and a
+// re-include simply skips them.
+if (!function_exists('scope_norm_mac')) {
+
 if (!defined('FW_SCOPE_FILE')) {
     define('FW_SCOPE_FILE', '/usr/share/fruitywifi/conf/engagement-scope.json');
 }
@@ -233,4 +241,6 @@ function scope_to_bettercap($s, &$lines, &$why) {
     }
     return true;
 }
+
+} // end function_exists guard
 ?>
