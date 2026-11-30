@@ -189,7 +189,7 @@ class WebService {
 	{
 		$this->loginCheck();
 		
-		exec("find ../../../modules -name '_info_.php' | sort", $output);
+		exec("find -L ../../../modules -name '_info_.php' | sort", $output);
 	
 		for ($i=0; $i < count($output); $i++) {
 			include $output[$i];
@@ -205,7 +205,7 @@ class WebService {
 	{
 		$this->loginCheck();
 		
-		exec("find ../../../modules -name '_info_.php' | sort", $output);
+		exec("find -L ../../../modules -name '_info_.php' | sort", $output);
 
 		for ($i=0; $i < count($output); $i++) {
 			include $output[$i];
@@ -228,7 +228,7 @@ class WebService {
 	{
 		$this->loginCheck();
 		
-		exec("find ../../../modules -name '_info_.php' | sort", $output);
+		exec("find -L ../../../modules -name '_info_.php' | sort", $output);
 		
 		for ($i=0; $i < count($output); $i++) {
 			include $output[$i];

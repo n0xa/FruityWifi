@@ -180,7 +180,7 @@ function addDivs($service, $alias, $edit, $path)
 	?>
 	
 	<?php
-	exec("find ./modules -name '_info_.php' | sort",$output);
+	exec("find -L ./modules -name '_info_.php' | sort",$output);
 	if (count($output) > 0) {
 		?>
 		<t-able border=0 width='100%' cellspacing=0 cellpadding=0>
@@ -282,7 +282,7 @@ function addDivs($service, $alias, $edit, $path)
 	<br>
 	<?php
 	// ------------- External Modules --------------
-	//exec("find ./modules -name '_info_.php' | sort",$output); // replaced with previous output array
+	//exec("find -L ./modules -name '_info_.php' | sort",$output); // replaced with previous output array
 	
 	//print count($output);
 	//if (count($output) > 0) {
@@ -295,7 +295,7 @@ function addDivs($service, $alias, $edit, $path)
 		?>
 			<t-able border=0 width='100%' cellspacing=0 cellpadding=0>
 			<?php
-			//exec("find ./modules -name '_info_.php'",$output);
+			//exec("find -L ./modules -name '_info_.php'",$output);
 			//print_r($output[0]);
 		
 			for ($i=0; $i < count($output); $i++) {

@@ -231,7 +231,7 @@ function moduleAction($module, $action) {
 
 	*/
 
-	exec("find ../modules -name '_info_.php'",$output);
+	exec("find -L ../modules -name '_info_.php'",$output);
 
 	for ($i=0; $i < count($output); $i++) {
             include $output[$i];
@@ -352,7 +352,7 @@ function execCurl($url) {
 
 function getModules() {
 
-    exec("find ../modules -name '_info_.php'",$output);
+    exec("find -L ../modules -name '_info_.php'",$output);
     if (count($output) > 0) {
 
         for ($i=0; $i < count($output); $i++) {
@@ -520,7 +520,7 @@ function getStatus($v_service) {
 
     */
     
-    exec("find ../modules -name '_info_.php'",$output);
+    exec("find -L ../modules -name '_info_.php'",$output);
 
     for ($i=0; $i < count($output); $i++) {
         include $output[$i];
@@ -542,7 +542,7 @@ function getStatus($v_service) {
 
 function getModuleStatus($v_module, $v_module2) {
 
-    //exec("find ../modules -name '_info_.php'",$output);
+    //exec("find -L ../modules -name '_info_.php'",$output);
     
     if ($v_module == "mod_ngrep") {
         include "../modules/ngrep/_info_.php";
@@ -668,7 +668,7 @@ function getModuleStatus($v_module, $v_module2) {
 
 function getServiceStatus($v_service, $v_module2) {
 
-	//exec("find ../modules -name '_info_.php'",$output);
+	//exec("find -L ../modules -name '_info_.php'",$output);
 	
 	if ($v_service == "s_wireless") {
 		$status = exec("ps auxww | grep hostapd | grep -v -e grep");
