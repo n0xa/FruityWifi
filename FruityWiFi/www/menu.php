@@ -92,7 +92,7 @@ include_once "/usr/share/czananas/www/config/config.php";
 <div id="custom-bootstrap-menu" class="navbar navbar-default navbar-fixed-top" role="navigation">
     <div class="container-fluid">
         <div class="navbar-header">
-            <a class="navbar-brand" href="/page_status.php" style="padding-top:7px;padding-bottom:7px;"><img src="/img/czananas-icon.png" alt="CZAnanas" style="height:26px;width:26px;vertical-align:middle;margin-right:8px;border-radius:5px;">CZAnanas</a>
+            <a class="navbar-brand" href="/page_status.php" style="display:inline-flex;align-items:center;gap:8px;padding-top:11px;padding-bottom:11px;white-space:nowrap;"><img src="/img/czananas-icon.png" alt="CZAnanas" style="height:28px;width:28px;border-radius:5px;flex:0 0 auto;">CZAnanas</a>
             <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-menubuilder"><span class="sr-only">Toggle navigation</span><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
             </button>
         </div>
