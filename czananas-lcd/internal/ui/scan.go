@@ -453,7 +453,7 @@ func footerScan(c *image.RGBA, t Theme, view int, scanning bool) {
 	case ScanWardrive:
 		left = act + "  Z/C tab  P hide-loc"
 	case ScanWigle:
-		left = act + "  Z/C tab  U upload"
+		left = "U upload  R refresh  Z/C tab"
 	}
 	text(c, 8, y, left, dim(t.Text, 0.5), 1)
 	hint := "Esc back"

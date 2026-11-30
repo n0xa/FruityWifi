@@ -29,7 +29,7 @@ from czananas_events import emit
 
 NAME = os.environ.get("WIGLE_NAME", "")
 TOKEN = os.environ.get("WIGLE_TOKEN", "")
-POLL = float(os.environ.get("WIGLE_POLL", "300"))
+POLL = float(os.environ.get("WIGLE_POLL", "900"))  # 15 min; WIG tab has an R refresh
 API = "https://api.wigle.net/api/v2"
 MAX_ITEMS = 20
 

@@ -350,8 +350,11 @@ and POSTs the CSV to `api.wigle.net/api/v2/file/upload`; `eventbus/wigle-adapter
 `wigle.transactions`/`wigle.status`. The WIG tab shows each upload's state —
 **W** queued (`wait` = N ahead), **P** processing (`percentDone`), **D** done,
 **E** error — and headlines the sum of **`discoveredGps`** (newly geolocated APs,
-the WiGLE leaderboard metric) across completed uploads. Credentials live only in
-`/etc/czananas/wigle.env` (gitignored; template `eventbus/wigle.env.example`).
+the WiGLE leaderboard metric) across completed uploads. The poll is lazy (15 min
+default, `WIGLE_POLL`); the tab's **`r`** key forces an immediate refresh by
+restarting the adapter (polkit-scoped, which also re-reads `wigle.env`).
+Credentials live only in `/etc/czananas/wigle.env` (gitignored; template
+`eventbus/wigle.env.example`).
 
 **Scan controls.** From any Scan tab, **`s`** starts/stops recon capture.
 Because the LCD is unprivileged (§5.4), it can't manage a system unit directly;

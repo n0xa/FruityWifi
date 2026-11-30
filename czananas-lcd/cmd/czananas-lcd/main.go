@@ -274,6 +274,9 @@ func main() {
 						toast = "SET WIGLE API KEY"
 					}
 					toastInfo, toastUntil = true, time.Now().Add(8*time.Second)
+				case ev.Code == input.KeyR && scanView == ui.ScanWigle:
+					refreshWigle()
+					toast, toastInfo, toastUntil = "REFRESHING...", true, time.Now().Add(5*time.Second)
 				default:
 					continue
 				}
@@ -404,6 +407,14 @@ func wigleRows(tx []feed.WigleTx) []ui.WigleRow {
 		rows[i] = ui.WigleRow{File: w.File, Status: w.Status, Pct: w.Pct, Wait: w.Wait, Gps: w.Gps}
 	}
 	return rows
+}
+
+// refreshWigle forces an immediate WiGLE poll by restarting the adapter (it
+// re-polls on start). Polkit-scoped to that unit; also re-reads wigle.env.
+func refreshWigle() {
+	go func() {
+		_ = exec.Command("systemctl", "restart", "wigle-adapter.service").Run()
+	}()
 }
 
 // uploadWigle runs the convert+upload helper in the background and sends its

@@ -1,14 +1,17 @@
 // CZAnanas polkit rule (docs/DESIGN-czananas.md §5.4/§5.5).
 // Install to /etc/polkit-1/rules.d/49-czananas-kismet.rules.
 //
-// Let a console operator (the `czconsole` group) start/stop the recon capture
-// service from the on-screen app WITHOUT a password -- scoped to exactly that
-// one unit. The unprivileged LCD thus controls recon (and the radio/battery it
-// commits) without any broad sudo/root. Everything else still prompts.
+// Let a console operator (the `czconsole` group) start/stop/restart the
+// CZAnanas on-demand services from the on-screen app WITHOUT a password --
+// scoped to exactly these units. The unprivileged LCD thus controls recon
+// capture and forces a WiGLE status refresh (restart = immediate re-poll)
+// without any broad sudo/root. Everything else still prompts.
 polkit.addRule(function(action, subject) {
-    if (action.id == "org.freedesktop.systemd1.manage-units") {
-        if (action.lookup("unit") == "czananas-kismet.service" &&
-            subject.isInGroup("czconsole")) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.isInGroup("czconsole")) {
+        var unit = action.lookup("unit");
+        if (unit == "czananas-kismet.service" ||
+            unit == "wigle-adapter.service") {
             return polkit.Result.YES;
         }
     }
