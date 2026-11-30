@@ -431,6 +431,15 @@ restart-based, not live; a running session harvests to `pool.json` for the next.
 - **Blacklist** → removed from `pool.json` *and* added to the scope SSID
   blacklist: never advertised/cloned again, and the harvester won't re-add it.
 
+**Radio handoff (resolves the recon-vs-attack contention for this case):** with
+one attack radio (wlan1), FakeAP and Kismet can't share it. Starting FakeAP
+**takes the radio** for monitor+inject and, if Kismet holds the only available
+one, **gracefully stops Kismet first** (like the Pineapple killing scanning when
+you leave recon). Leaving the Scan screen does *not* by itself stop Kismet —
+TODO a Scan-menu toggle "stop recon on exit / leave grinding"; but FakeAP's
+start-time handoff is mandatory when no free radio exists. (A second radio —
+the AWUS036ACS — lets both run at once and makes the handoff unnecessary.)
+
 **Scope gating:** loud FakeAP answers *all* probers → an untargeted/broadcast
 technique, so it requires `allow_broadcast` and is refused under a whitelist
 (§5.2), like the other broadcast paths. The per-SSID blacklist is surgical
