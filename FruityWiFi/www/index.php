@@ -45,7 +45,7 @@
 <div id="custom-bootstrap-menu" class="navbar navbar-default navbar-fixed-top" role="navigation">
     <div class="container-fluid">
         <div class="navbar-header">
-            <a class="navbar-brand" href="http://www.fruitywifi.com" target="blank">FruityWiFi</a>
+            <a class="navbar-brand" href="http://www.fruitywifi.com" target="blank">CZAnanas</a>
         </div>
     </div>
 </div>

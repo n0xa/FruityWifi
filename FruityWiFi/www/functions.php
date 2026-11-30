@@ -56,7 +56,7 @@ function regex_standard($var, $url, $regex_extra) {
 
 }
 
-// Non-disableable backstop: every privileged command FruityWiFi builds is a
+// Non-disableable backstop: every privileged command CZAnanas builds is a
 // single shell line. A newline, carriage return or NUL in the string can only
 // come from injected input that slipped past (or around) regex_standard(), and
 // it is exactly how a second command gets smuggled in. Refuse to run such a
