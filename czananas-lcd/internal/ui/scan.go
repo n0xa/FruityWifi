@@ -18,12 +18,12 @@ const (
 
 var scanTabs = [ScanViews]string{"APs", "DEV", "PKT", "WAR"}
 
-// APRow is one access point (APs view).
+// APRow is one access point (APs view), sourced from Kismet.
 type APRow struct {
-	SSID     string
-	BSSID    string
-	Strength int // 0..100
-	Channel  int
+	SSID    string
+	BSSID   string
+	Sig     int // dBm (0 = unknown)
+	Channel int
 }
 
 // DevRow is one Kismet device (DEV view).
@@ -99,7 +99,7 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 	case ScanWardrive:
 		drawWarView(c, t, d)
 	default:
-		drawAPView(c, t, d.APs, scroll)
+		drawAPView(c, t, d, scroll)
 	}
 	footerScan(c, t, view, d.KismetUp)
 	return c
@@ -173,9 +173,14 @@ func ftoa(v float64, dec int) string {
 	return strconv.FormatFloat(v, 'f', dec, 64)
 }
 
-func drawAPView(c *image.RGBA, t Theme, rows []APRow, scroll int) {
+func drawAPView(c *image.RGBA, t Theme, d ScanData, scroll int) {
+	if !d.KismetUp {
+		kismetStub(c, t)
+		return
+	}
+	rows := d.APs
 	if len(rows) == 0 {
-		center2(c, t, "SCANNING", 80)
+		center2(c, t, "NO APs", 80)
 		return
 	}
 	scroll = clampScroll(scroll, len(rows))
@@ -244,11 +249,8 @@ func drawPktView(c *image.RGBA, t Theme, d ScanData, scroll int) {
 }
 
 func drawAPRow(c *image.RGBA, t Theme, y int, r APRow) {
-	col := sigColor(t, r.Strength)
-	bars := r.Strength/25 + 1
-	if bars > 4 {
-		bars = 4
-	}
+	col := sigColorDbm(t, r.Sig)
+	bars := barsDbm(r.Sig)
 	for b := 0; b < 4; b++ {
 		bh := 2 + b*2
 		bc := dim(t.Text, 0.25)
@@ -258,13 +260,16 @@ func drawAPRow(c *image.RGBA, t Theme, y int, r APRow) {
 		fillRect(c, 6+b*3, y+9-bh, 2, bh, bc)
 	}
 	ssid := r.SSID
-	if ssid == "" {
+	if ssid == "" || ssid == r.BSSID {
 		ssid = "<hidden>"
 	}
 	text(c, 22, y, truncate(ssid, 15), t.Text, 1)
 	text(c, 132, y, r.BSSID, dim(t.Text, 0.55), 1)
 	text(c, 256, y, "c"+itoa(r.Channel), dim(t.Text, 0.7), 1)
-	s := itoa(r.Strength)
+	s := "--"
+	if r.Sig != 0 {
+		s = itoa(r.Sig)
+	}
 	text(c, ScreenW-12-textWidth(s, 1), y, s, col, 1)
 }
 
@@ -350,15 +355,32 @@ func clampScroll(scroll, n int) int {
 	return scroll
 }
 
-// sigColor: strong = cyan, mid = orange, weak = red (0..100 quality).
-func sigColor(t Theme, strength int) color.RGBA {
+// sigColorDbm / barsDbm map a dBm signal to colour and a 0..4 bar count.
+func sigColorDbm(t Theme, dbm int) color.RGBA {
 	switch {
-	case strength >= 60:
-		return t.Palette[3]
-	case strength >= 30:
-		return rgb(0xff9f1c)
+	case dbm == 0:
+		return dim(t.Text, 0.3) // unknown
+	case dbm >= -60:
+		return t.Palette[3] // cyan (strong)
+	case dbm >= -75:
+		return rgb(0xff9f1c) // orange
 	default:
-		return rgb(0xff3b30)
+		return rgb(0xff3b30) // red (weak)
+	}
+}
+
+func barsDbm(dbm int) int {
+	switch {
+	case dbm == 0:
+		return 0
+	case dbm >= -55:
+		return 4
+	case dbm >= -67:
+		return 3
+	case dbm >= -78:
+		return 2
+	default:
+		return 1
 	}
 }
 

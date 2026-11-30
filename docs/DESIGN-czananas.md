@@ -295,12 +295,16 @@ Implemented so far: the honeycomb home with a live top bar (clock + bq27220
 battery), **Alerts** (tails the §5.3 feed for `notify`/`kismet.alert`/failure
 events, newest-first, with a toast when one lands off-screen), and **Scan**.
 
-**Scan — a tabbed recon surface.** Three tabs switch with **Z/C**: **APs**,
-**DEV**, **PKT**. **APs** is live from the NetworkManager `ap.seen` stream (SSID
-/ BSSID / signal / channel, strongest first, deduped by BSSID) and needs no
-Kismet. **DEV** and **PKT** are **Kismet-backed** over the **same §5.3 event
-bus** — the LCD stays a pure display client:
+**Scan — a tabbed recon surface.** Four tabs switch with **Z/C**: **APs**,
+**DEV**, **PKT**, **WAR** — **all Kismet-backed** over the **same §5.3 event
+bus**, the LCD a pure display client. NetworkManager is deliberately **not** a
+source: its scan runs on the associated management radio (wlan0) and sees almost
+nothing beyond the connected network (2 APs vs Kismet's ~80 in the same room),
+so with the scan off there is simply no data — all four tabs show
+"requires Kismet".
 
+- **APs** — Kismet devices filtered to `type == AP` (SSID / BSSID / channel /
+  **dBm** signal, strongest first; SSID-less APs shown as `<hidden>`).
 - **DEV** — all devices Kismet sees, **APs and stations/clients** (type-tagged
   AP/STA/BR/…), most-recently-seen first, with channel, signal (dBm) and packet
   count. The kismet adapter republishes `device.seen` events.

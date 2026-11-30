@@ -79,7 +79,6 @@ func main() {
 	// Event feed: backfill recent events, then poll for new ones.
 	tailer, backfill := feed.Open(feed.DefaultPath, 1500)
 	var alerts []feed.Alert             // newest-first
-	aps := map[string]feed.AP{}         // keyed by BSSID
 	devices := map[string]feed.Device{} // keyed by MAC (Kismet)
 	var pkt feed.PktStats
 	var rateHist []int
@@ -93,9 +92,6 @@ func main() {
 					alerts = alerts[:maxAlerts]
 				}
 				newAlert = a.Msg
-			}
-			if ap, ok := feed.AsAP(ev); ok {
-				aps[ap.BSSID] = ap
 			}
 			if dv, ok := feed.AsDevice(ev); ok {
 				devices[dv.MAC] = dv
@@ -151,7 +147,7 @@ func main() {
 		case scrScan:
 			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
 			sd := ui.ScanData{
-				APs:       apRows(aps),
+				APs:       apRows(devices),
 				Devices:   devRows(devices),
 				Rate:      pkt.Rate,
 				DevCount:  pkt.Devices,
@@ -321,20 +317,25 @@ func toRows(a []feed.Alert) []ui.AlertRow {
 	return rows
 }
 
-func apRows(aps map[string]feed.AP) []ui.APRow {
-	list := make([]feed.AP, 0, len(aps))
-	for _, ap := range aps {
-		list = append(list, ap)
+// apRows builds the APs list from the Kismet device table (type == AP),
+// strongest (least-negative dBm) first. No NetworkManager -- Kismet is the only
+// source, so with the scan off there are simply no APs.
+func apRows(m map[string]feed.Device) []ui.APRow {
+	var list []feed.Device
+	for _, d := range m {
+		if d.DType == "AP" {
+			list = append(list, d)
+		}
 	}
 	sort.Slice(list, func(i, j int) bool {
-		if list[i].Strength != list[j].Strength {
-			return list[i].Strength > list[j].Strength // strongest first
+		if list[i].Sig != list[j].Sig {
+			return list[i].Sig > list[j].Sig // -34 beats -61
 		}
-		return list[i].SSID < list[j].SSID
+		return list[i].Name < list[j].Name
 	})
 	rows := make([]ui.APRow, len(list))
-	for i, ap := range list {
-		rows[i] = ui.APRow{SSID: ap.SSID, BSSID: ap.BSSID, Strength: ap.Strength, Channel: ap.Channel}
+	for i, d := range list {
+		rows[i] = ui.APRow{SSID: d.Name, BSSID: d.MAC, Sig: d.Sig, Channel: d.Chan}
 	}
 	return rows
 }
