@@ -99,7 +99,7 @@ func Scan(t Theme, bar Bar, d ScanData, scroll, view int, sweep float64) *image.
 	default:
 		drawAPView(c, t, d.APs, scroll)
 	}
-	footerScan(c, t, view)
+	footerScan(c, t, view, d.KismetUp)
 	return c
 }
 
@@ -318,12 +318,16 @@ func center2(c *image.RGBA, t Theme, s string, y int) {
 	text(c, (ScreenW-textWidth(s, 2))/2, y, s, dim(t.Text, 0.7), 2)
 }
 
-func footerScan(c *image.RGBA, t Theme, view int) {
+func footerScan(c *image.RGBA, t Theme, view int, scanning bool) {
 	y := ScreenH - 13
 	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
-	left := "S recon  Z/C tab  F/X scroll"
+	act := "S start"
+	if scanning {
+		act = "S stop"
+	}
+	left := act + "  Z/C tab  F/X scroll"
 	if view == ScanWardrive {
-		left = "S recon  Z/C tab  P hide-loc"
+		left = act + "  Z/C tab  P hide-loc"
 	}
 	text(c, 8, y, left, dim(t.Text, 0.5), 1)
 	hint := "Esc back"

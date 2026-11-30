@@ -235,13 +235,13 @@ func main() {
 					scanView, scroll = (scanView+ui.ScanViews-1)%ui.ScanViews, 0
 				case right:
 					scanView, scroll = (scanView+1)%ui.ScanViews, 0
-				case ev.Code == input.KeyS: // start/stop recon capture
+				case ev.Code == input.KeyS: // start/stop the scan capture
 					if kismetUp() {
 						setKismet(false)
-						toast = "RECON STOPPING"
+						toast = "STOPPING SCAN"
 					} else {
 						setKismet(true)
-						toast = "RECON STARTING"
+						toast = "STARTING SCAN"
 					}
 					toastInfo, toastUntil = true, time.Now().Add(6*time.Second)
 				case ev.Code == input.KeyP && scanView == ui.ScanWardrive:
