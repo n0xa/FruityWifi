@@ -1,2 +1,3 @@
 /czananas-lcd-*
 *.png
+!packaging/czananas-lcd.png
