@@ -23,7 +23,7 @@ include "../_info_.php";
 include "../../../functions.php";
 
 /*
-$mod_path = "/usr/share/fruitywifi/www/modules/sslstrip/";
+$mod_path = "/usr/share/czananas/www/modules/sslstrip/";
 if (file_exists("$mod_path/_info_.php")) {
 	include "$mod_path/_info_.php";
 }
@@ -63,7 +63,7 @@ if($service == "sslstrip") {
         } else {
             $exec = "$bin_sslstrip -a -s -l 10000 -w $mod_logs > /dev/null 2 &";
         }
-        //$exec = "/usr/bin/sslstrip-tamper -a -s -l 10000 -w ../logs/sslstrip.log -t /usr/share/fruitywifi/www/modules/sslstrip/includes/app_cache_poison/config.ini > /dev/null 2 &";
+        //$exec = "/usr/bin/sslstrip-tamper -a -s -l 10000 -w ../logs/sslstrip.log -t /usr/share/czananas/www/modules/sslstrip/includes/app_cache_poison/config.ini > /dev/null 2 &";
         
         //$exec = "/usr/bin/sslstrip -a -s -l 10000 -w ../logs/sslstrip/sslstrip-".gmdate("Ymd-H-i-s").".log > /dev/null 2 &";
         //exec("$bin_danger \"$exec\"" ); //DEPRECATED

@@ -584,7 +584,7 @@ class WebService {
     // GET CONFIG ALL [CORE]
 	public function getConfigCoreAll()
 	{
-		$output = $this->loadVariables("/usr/share/fruitywifi/www/config/config.php");
+		$output = $this->loadVariables("/usr/share/czananas/www/config/config.php");
 		
 		//$output = ${$param};
 		echo json_encode($output);
@@ -594,7 +594,7 @@ class WebService {
 	public function getConfigCore($param)
 	{
 		//include "functions.php";
-		include "/usr/share/fruitywifi/www/config/config.php";
+		include "/usr/share/czananas/www/config/config.php";
 		
 		$output = ${$param};
 		echo json_encode($output);
@@ -605,7 +605,7 @@ class WebService {
 	{
 		//include "functions.php";
 		
-		$exec = "/bin/sed -i 's/$param=.*/$param=\\\"".$value."\\\";/g' /usr/share/fruitywifi/www/config/config.php";
+		$exec = "/bin/sed -i 's/$param=.*/$param=\\\"".$value."\\\";/g' /usr/share/czananas/www/config/config.php";
 		exec_fruitywifi($exec);
 		
 		echo json_encode($value);
@@ -614,7 +614,7 @@ class WebService {
 	// GET CONFIG ALL [MODULE]
 	public function getConfigModuleAll($module)
 	{
-		$output = $this->loadVariables("/usr/share/fruitywifi/www/modules/$module/_info_.php");
+		$output = $this->loadVariables("/usr/share/czananas/www/modules/$module/_info_.php");
 		
 		//$output = ${$param};
 		echo json_encode($output);
@@ -624,7 +624,7 @@ class WebService {
 	public function getConfigModule($module, $param)
 	{
 		//include "functions.php";
-		include "/usr/share/fruitywifi/www/modules/$module/_info_.php";
+		include "/usr/share/czananas/www/modules/$module/_info_.php";
 		
 		$output = ${$param};
 		echo json_encode($output);
@@ -635,7 +635,7 @@ class WebService {
 	{
 		//include_once "functions.php";
 		
-		$exec = "/bin/sed -i 's/$param=.*/$param=\\\"".$value."\\\";/g' /usr/share/fruitywifi/www/modules/$module/_info_.php";
+		$exec = "/bin/sed -i 's/$param=.*/$param=\\\"".$value."\\\";/g' /usr/share/czananas/www/modules/$module/_info_.php";
 		exec_fruitywifi($exec);
 		
 		echo json_encode($value);

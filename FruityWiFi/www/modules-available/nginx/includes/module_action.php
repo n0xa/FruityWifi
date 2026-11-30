@@ -97,7 +97,7 @@ if($service == $mod_name) {
 			}
 		}
 		
-		$exec = "$bin_nginx -c /usr/share/fruitywifi/www/modules/nginx/includes/nginx.conf";
+		$exec = "$bin_nginx -c /usr/share/czananas/www/modules/nginx/includes/nginx.conf";
         exec_fruitywifi($exec);
 		
     } else if($action == "stop") {

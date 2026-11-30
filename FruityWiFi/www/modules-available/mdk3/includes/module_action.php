@@ -41,15 +41,15 @@ $install = $_GET['install'] ?? "";
 if($service != "") {
     
     //$exec = "/bin/sed -i 's/ss_mode.*/ss_mode = \\\"".$service."\\\";/g' options_config.php";
-    //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output);
+    //exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $output);
 
     /*
     // START MONITOR MODE (mon0)
     $iface_mon0 = exec("/sbin/ifconfig |grep mon0");
     if ($iface_mon0 == "") {
         $exec = "/usr/bin/sudo /usr/sbin/airmon-ng start $io_action_extra";
-        //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
-        //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"");
+        //exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+        //exec("/usr/share/czananas/bin/danger \"" . $exec . "\"");
     }
     */    
     

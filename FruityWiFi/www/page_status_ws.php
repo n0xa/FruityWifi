@@ -568,7 +568,7 @@ function addDivs($service, $alias, $edit, $path, $mod_logs_panel)
 <div class="rounded-bottom">
 
 <?php
-if (!file_exists("/usr/share/fruitywifi/www/modules/ap/")) {
+if (!file_exists("/usr/share/czananas/www/modules/ap/")) {
     addDivs("s_wireless", "Wireless", "page_config_adv.php", "../logs/dnsmasq.log", "show");
 }
 ?>
@@ -606,7 +606,7 @@ if (count($output) > 0) {
 
 <?php
 // IF MODULE FRUITYPROXY EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/fruityproxy/")) {
+if (file_exists("/usr/share/czananas/www/modules/fruityproxy/")) {
 ?>
 <br>
 
@@ -618,7 +618,7 @@ if (file_exists("/usr/share/fruitywifi/www/modules/fruityproxy/")) {
 
 <?php
 // IF MODULE MITMF EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/mitmf/")) {
+if (file_exists("/usr/share/czananas/www/modules/mitmf/")) {
 ?>
 <br>
 
@@ -856,7 +856,7 @@ function sortObject(object) {
 
 <?php
 // IF MODULE FRUITYPROXY EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/fruityproxy/")) {
+if (file_exists("/usr/share/czananas/www/modules/fruityproxy/")) {
 ?>
 <script type='text/javascript'>
 function loadPlugins()
@@ -901,7 +901,7 @@ function setModulesStatus(module, action) {
 
 <?php
 // IF MODULE MITMF EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/mitmf/")) {
+if (file_exists("/usr/share/czananas/www/modules/mitmf/")) {
 ?>
 <script type='text/javascript'>
 function loadMITMfPlugins()

@@ -156,7 +156,7 @@ function addDivs($service, $alias, $edit, $path)
 	}
 	
 	// IF MODULE [AP] DOES NOT EXISTS
-	if (!file_exists("/usr/share/fruitywifi/www/modules/ap/")) {
+	if (!file_exists("/usr/share/czananas/www/modules/ap/")) {
 		echo "<div style='text-align:left;'>";
 		if ($iswlanup != "") {	
 			echo "<div style='border:0px solid red; display:inline-block; width:116px; text-align:left;'>Wireless</div> ";
@@ -258,7 +258,7 @@ function addDivs($service, $alias, $edit, $path)
 	
 	<?php
 	// IF MODULE FRUITYPROXY EXISTS
-	if (file_exists("/usr/share/fruitywifi/www/modules/fruityproxy/")) {
+	if (file_exists("/usr/share/czananas/www/modules/fruityproxy/")) {
 	?>
 	<br>
 	
@@ -269,7 +269,7 @@ function addDivs($service, $alias, $edit, $path)
     <?php } ?>
 	<?php
 	// IF MODULE MITMF EXISTS
-	if (file_exists("/usr/share/fruitywifi/www/modules/mitmf/")) {
+	if (file_exists("/usr/share/czananas/www/modules/mitmf/")) {
 	?>
 	<br>
 	
@@ -417,7 +417,7 @@ function addDivs($service, $alias, $edit, $path)
 	<div class="rounded-top" align="center"> DHCP </div>
 	<div class="rounded-bottom">
 		<?php
-		$filename = "/usr/share/fruitywifi/logs/dhcp.leases";
+		$filename = "/usr/share/czananas/logs/dhcp.leases";
 		$data = (is_file($filename) && filesize($filename) > 0) ? file_get_contents($filename) : "";
 
 		foreach (explode("\n", $data) as $line) {
@@ -444,7 +444,7 @@ function sortObject(object) {
 
 <?php
 // IF MODULE FRUITYPROXY EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/fruityproxy/")) {
+if (file_exists("/usr/share/czananas/www/modules/fruityproxy/")) {
 ?>
 <script type='text/javascript'>
 function loadPlugins()
@@ -487,7 +487,7 @@ function setModulesStatus(module, action) {
 
 <?php
 // IF MODULE MITMF EXISTS
-if (file_exists("/usr/share/fruitywifi/www/modules/mitmf/")) {
+if (file_exists("/usr/share/czananas/www/modules/mitmf/")) {
 ?>
 <script type='text/javascript'>
 function loadMITMfPlugins()

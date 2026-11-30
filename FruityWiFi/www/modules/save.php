@@ -23,7 +23,7 @@ include "../login_check.php";
 include "../config/config.php";
 include "../functions.php";
 
-//$bin_danger = "/usr/share/fruitywifi/bin/danger"; //DEPRECATED
+//$bin_danger = "/usr/share/czananas/bin/danger"; //DEPRECATED
 
 // Checking POST & GET variables...
 if ($regex == 1) {

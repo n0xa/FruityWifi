@@ -28,7 +28,7 @@ $path = "$log_path/install.txt";
 
 $exec = "tail -n 5 $path";
 $exec = "cat $path";
-//exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+//exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
 $output = exec_fruitywifi($exec);
 
 for ($i=0; $i < count($output); $i++)

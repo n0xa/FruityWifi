@@ -63,7 +63,7 @@ $action = $_GET["action"];
 if ($newdata != "") {
 	//$newdata = ereg_replace(13,  "", $newdata); // DEPRECATED
     $newdata = preg_replace("/[\n\r]/",  "", $newdata);
-	$exec = "$bin_echo '$newdata' > /usr/share/fruitywifi/conf/spoofhost.conf";
+	$exec = "$bin_echo '$newdata' > /usr/share/czananas/conf/spoofhost.conf";
     exec_fruitywifi($exec);
 }
 

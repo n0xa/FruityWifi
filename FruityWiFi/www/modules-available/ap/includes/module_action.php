@@ -138,8 +138,8 @@ function setFruityDNS() {
     //exec_fruitywifi($exec);
     /*
     global $io_in_ip;
-    $log_path = "/usr/share/fruitywifi/logs";
-    $path = "/usr/share/fruitywifi/www/modules/fruitydns";
+    $log_path = "/usr/share/czananas/logs";
+    $path = "/usr/share/czananas/www/modules/fruitydns";
     include "$path/_info_.php";
     
     $exec = "$path/includes/dnschef-master/dnschef.py --nameserver=8.8.8.8 --logfile=$mod_logs -i $io_in_ip > /dev/null &";
@@ -162,8 +162,8 @@ function setDNSmasq() {
     global $ap_mode;
     global $mod_dnsmasq_dhcp_script;
     
-    $path_dnsmasq_conf = "/usr/share/fruitywifi/conf/dnsmasq.conf";
-    $path_resolv= "/usr/share/fruitywifi/conf/resolv.conf";
+    $path_dnsmasq_conf = "/usr/share/czananas/conf/dnsmasq.conf";
+    $path_resolv= "/usr/share/czananas/conf/resolv.conf";
     
     // SET INTERFACE
     if ($ap_mode != "2") {
@@ -251,7 +251,7 @@ function setDNSmasq() {
         exec_fruitywifi($exec);
     }
     
-    $exec = "$bin_echo 'nameserver $io_in_ip\nnameserver 8.8.8.8' > /usr/share/fruitywifi/conf/resolv.conf ";
+    $exec = "$bin_echo 'nameserver $io_in_ip\nnameserver 8.8.8.8' > /usr/share/czananas/conf/resolv.conf ";
     exec_fruitywifi($exec);
     
     //$exec = "$bin_echo 'nameserver $io_in_ip\nnameserver 8.8.8.8' > /etc/resolv.conf ";
@@ -261,7 +261,7 @@ function setDNSmasq() {
     //exec_fruitywifi($exec);
     
     // SET DHCP-SCRIPT
-    $dnsmasq_dhcp_script_path = "/usr/share/fruitywifi/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
+    $dnsmasq_dhcp_script_path = "/usr/share/czananas/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
     
     $exec = "chmod 755 $dnsmasq_dhcp_script_path";
     exec_fruitywifi($exec);
@@ -286,7 +286,7 @@ function setDNSmasq() {
         exec_fruitywifi($exec);
     }
     
-    $exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
 }
 
@@ -308,12 +308,12 @@ function hostapdStationWhitelist($path_hostapd_conf) {
     
     $is_present = exec("grep -iEe '^#accept_mac_file' $path_hostapd_conf");
     if ($is_present != "") {
-        $exec = "$bin_sed -i 's,#accept_mac_file.*,accept_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,#accept_mac_file.*,accept_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
     } else {
         $is_present = exec("grep -iEe '^accept_mac_file' $path_hostapd_conf");
         if ($is_present == "") {
-            $exec = "echo '\naccept_mac_file=/usr/share/fruitywifi/conf/pool-station.conf' >> $path_hostapd_conf";
+            $exec = "echo '\naccept_mac_file=/usr/share/czananas/conf/pool-station.conf' >> $path_hostapd_conf";
             exec_fruitywifi($exec);
         }
     }
@@ -338,12 +338,12 @@ function hostapdStationBlacklist($path_hostapd_conf) {
     
     $is_present = exec("grep -iEe '^#deny_mac_file' $path_hostapd_conf");
     if ($is_present != "") {
-        $exec = "$bin_sed -i 's,#deny_mac_file.*,deny_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,#deny_mac_file.*,deny_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
     } else {
         $is_present = exec("grep -iEe '^deny_mac_file' $path_hostapd_conf");
         if ($is_present == "") {
-            $exec = "echo '\ndeny_mac_file=/usr/share/fruitywifi/conf/pool-station.conf' >> $path_hostapd_conf";
+            $exec = "echo '\ndeny_mac_file=/usr/share/czananas/conf/pool-station.conf' >> $path_hostapd_conf";
             exec_fruitywifi($exec);
         }
     }
@@ -565,7 +565,7 @@ function copyLogsHistory() {
 }
 
 function poolStation($bin_hostapd_cli, $mode) {
-    $data = open_file("/usr/share/fruitywifi/conf/pool-station.conf");
+    $data = open_file("/usr/share/czananas/conf/pool-station.conf");
     $out = explode("\n", $data);
     
     for ($i=0; $i < count($out); $i++) {
@@ -577,7 +577,7 @@ function poolStation($bin_hostapd_cli, $mode) {
 }
 
 function poolSSID($bin_hostapd_cli, $mode) {
-    $data = open_file("/usr/share/fruitywifi/conf/pool-ssid.conf");
+    $data = open_file("/usr/share/czananas/conf/pool-ssid.conf");
     $out = explode("\n", $data);
     
     for ($i=0; $i < count($out); $i++) {
@@ -596,19 +596,19 @@ function getMAC($iface) {
 }
 
 function checkPool() {
-    $filename = '/usr/share/fruitywifi/conf/pool-station.conf';
+    $filename = '/usr/share/czananas/conf/pool-station.conf';
     if (!file_exists($filename)) {
         $exec = "touch $filename";
         exec_fruitywifi($exec);
     }
     
-    $filename = '/usr/share/fruitywifi/conf/pool-ssid.conf';
+    $filename = '/usr/share/czananas/conf/pool-ssid.conf';
     if (!file_exists($filename)) {
         $exec = "touch $filename";
         exec_fruitywifi($exec);
     }
     
-    $filename = '/usr/share/fruitywifi/conf/ssid.conf';
+    $filename = '/usr/share/czananas/conf/ssid.conf';
     if (!file_exists($filename)) {
         $exec = "touch $filename";
         exec_fruitywifi($exec);
@@ -669,20 +669,20 @@ if ($worker == "polite") {
 
 if ($worker == "karma") {
     if ($action == "start") {
-        $exec = "/usr/share/fruitywifi/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_enable";
+        $exec = "/usr/share/czananas/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_enable";
         exec_fruitywifi($exec);
     } else if ($action == "stop") {
-        $exec = "/usr/share/fruitywifi/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_disable";
+        $exec = "/usr/share/czananas/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_disable";
         exec_fruitywifi($exec);
     }
 }
 
 if ($worker == "mana") {
     if ($action == "start") {
-        $exec = "/usr/share/fruitywifi/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_enable";
+        $exec = "/usr/share/czananas/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_enable";
         exec_fruitywifi($exec);
     } else if ($action == "stop") {
-        $exec = "/usr/share/fruitywifi/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_disable";
+        $exec = "/usr/share/czananas/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_disable";
         exec_fruitywifi($exec);
     }
 }
@@ -727,25 +727,25 @@ if($service != "" and $ap_mode == "1") {
         $exec = "chattr +i /etc/resolv.conf";
         exec_fruitywifi($exec);
         
-        $exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
         exec_fruitywifi($exec);
         */
         
         // SET HOSTAPD CONF
         if ($hostapd_secure == 1) {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $path_hostapd_conf = "/usr/share/czananas/conf/hostapd-secure.conf";
         } else {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/conf/hostapd.conf";
+            $path_hostapd_conf = "/usr/share/czananas/conf/hostapd.conf";
         }
         
         // SET HOSTAPD [BLACK|WHITE]
         $exec = "$bin_sed -i 's/^macaddr_acl.*/#macaddr_acl=0/g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
         
         if ($mod_filter_karma_station == "blacklist") {
@@ -757,21 +757,21 @@ if($service != "" and $ap_mode == "1") {
         //Verifies if karma-hostapd is installed
         if ($hostapd_secure == 1) {
             
-            $hostapd_config_file = "/usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $hostapd_config_file = "/usr/share/czananas/conf/hostapd-secure.conf";
             
             // SET HOSTAPD
             setHostapd($hostapd_config_file);
             
             //REPLACE SSID
-            $exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/czananas/conf/hostapd-secure.conf";
             exec_fruitywifi($exec);
             
             //REPLACE IFACE                
-            $exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/czananas/conf/hostapd-secure.conf";
             exec_fruitywifi($exec);
             
             //REPLACE WPA_PASSPHRASE
-            $exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/czananas/conf/hostapd-secure.conf";
             exec_fruitywifi($exec);
             
             //EXTRACT MACADDRESS
@@ -779,27 +779,27 @@ if($service != "" and $ap_mode == "1") {
             $output = getIfaceMAC($io_in_iface);
             
             //REPLACE MAC
-            $exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd-secure.conf";
             exec_fruitywifi($exec);
             
-            $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+            $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd-secure.conf";
         } else {
             
-            $hostapd_config_file = "/usr/share/fruitywifi/conf/hostapd.conf";
+            $hostapd_config_file = "/usr/share/czananas/conf/hostapd.conf";
             
             // SET HOSTAPD
             setHostapd($hostapd_config_file);
             
             //REPLACE SSID
-            $exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+            $exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/czananas/conf/hostapd.conf";
             exec_fruitywifi($exec);
             
             //REPLACE IFACE                
-            $exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+            $exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/czananas/conf/hostapd.conf";
             exec_fruitywifi($exec);
             
             //REPLACE WPA_PASSPHRASE
-            $exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+            $exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/czananas/conf/hostapd.conf";
             exec_fruitywifi($exec);
             
             //EXTRACT MACADDRESS
@@ -807,10 +807,10 @@ if($service != "" and $ap_mode == "1") {
             $output = getIfaceMAC($io_in_iface);
             
             //REPLACE BSSID
-            $exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+            $exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd.conf";
             exec_fruitywifi($exec);
             
-            $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd.conf";
+            $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd.conf";
         }
         exec_fruitywifi($exec);
         
@@ -826,7 +826,7 @@ if($service != "" and $ap_mode == "1") {
         setForwarding();
         
         // CLEAN DHCP log
-        $exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+        $exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
         exec_fruitywifi($exec);
         
         // SET DNSMASQ (DHCP|DNS)
@@ -927,7 +927,7 @@ if($service != "" and $ap_mode == "2") {
         setForwarding();
         
         // CLEAN DHCP log
-        $exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+        $exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
         exec_fruitywifi($exec);
         
         // SET DNSMASQ (DHCP|DNS)
@@ -1011,25 +1011,25 @@ if($service != ""  and $ap_mode == "3") {
         $exec = "chattr +i /etc/resolv.conf";
         exec_fruitywifi($exec);
         
-        $exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
         exec_fruitywifi($exec);
         */
         
         // SET HOSTAPD CONF
         if ($hostapd_secure == 1) {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/www/modules/mana/includes/conf/hostapd-secure.conf";
+            $path_hostapd_conf = "/usr/share/czananas/www/modules/mana/includes/conf/hostapd-secure.conf";
         } else {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/www/modules/mana/includes/conf/hostapd.conf";
+            $path_hostapd_conf = "/usr/share/czananas/www/modules/mana/includes/conf/hostapd.conf";
         }
         
         // SET HOSTAPD [BLACK|WHITE]
         $exec = "$bin_sed -i 's/^macaddr_acl.*/#macaddr_acl=0/g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
         
         if ($mod_filter_karma_station == "blacklist") {
@@ -1041,8 +1041,8 @@ if($service != ""  and $ap_mode == "3") {
         //Verifies if mana-hostapd is installed
         if ($hostapd_secure == 1) {
             
-            if (file_exists("/usr/share/fruitywifi/www/modules/mana/includes/hostapd")) {
-                include "/usr/share/fruitywifi/www/modules/mana/_info_.php";
+            if (file_exists("/usr/share/czananas/www/modules/mana/includes/hostapd")) {
+                include "/usr/share/czananas/www/modules/mana/_info_.php";
                 
                 $hostapd_config_file = "$mod_path/includes/conf/hostapd-secure.conf";
                 
@@ -1077,13 +1077,13 @@ if($service != ""  and $ap_mode == "3") {
                 
                 $exec = "$bin_hostapd $mod_path/includes/conf/hostapd-secure.conf -f $mod_logs -B"; // >> $mod_log &
             } else {
-                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd-secure.conf";
             }
             
         } else {
             
-            if (file_exists("/usr/share/fruitywifi/www/modules/mana/includes/hostapd")) {
-                include "/usr/share/fruitywifi/www/modules/mana/_info_.php";
+            if (file_exists("/usr/share/czananas/www/modules/mana/includes/hostapd")) {
+                include "/usr/share/czananas/www/modules/mana/_info_.php";
                 
                 $hostapd_config_file = "$mod_path/includes/conf/hostapd.conf";
                 
@@ -1114,7 +1114,7 @@ if($service != ""  and $ap_mode == "3") {
                 
                 $exec = "$bin_hostapd $mod_path/includes/conf/hostapd.conf -t -d -f $mod_logs -B";
             } else {
-                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd.conf";
+                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd.conf";
             }
             
         }
@@ -1132,7 +1132,7 @@ if($service != ""  and $ap_mode == "3") {
         setForwarding();
         
         // CLEAN DHCP log
-        $exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+        $exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
         exec_fruitywifi($exec);
         
         // SET DNSMASQ (DHCP|DNS)
@@ -1237,25 +1237,25 @@ if($service != ""  and $ap_mode == "4") {
         $exec = "chattr +i /etc/resolv.conf";
         exec_fruitywifi($exec);
         
-        $exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
         exec_fruitywifi($exec);
         */
         
         // SET HOSTAPD CONF
         if ($hostapd_secure == 1) {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/www/modules/karma/includes/conf/hostapd-secure.conf";
+            $path_hostapd_conf = "/usr/share/czananas/www/modules/karma/includes/conf/hostapd-secure.conf";
         } else {
             // BLACKLIST|WHITELIST PATH
-            $path_hostapd_conf = "/usr/share/fruitywifi/www/modules/karma/includes/conf/hostapd.conf";
+            $path_hostapd_conf = "/usr/share/czananas/www/modules/karma/includes/conf/hostapd.conf";
         }
         
         // SET HOSTAPD [BLACK|WHITE]
         $exec = "$bin_sed -i 's/^macaddr_acl.*/#macaddr_acl=0/g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^accept_mac_file.*,#accept_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
-        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/fruitywifi/conf/pool-station.conf,g' $path_hostapd_conf";
+        $exec = "$bin_sed -i 's,^deny_mac_file.*,#deny_mac_file=/usr/share/czananas/conf/pool-station.conf,g' $path_hostapd_conf";
         exec_fruitywifi($exec);
         
         if ($mod_filter_karma_station == "blacklist") {
@@ -1267,8 +1267,8 @@ if($service != ""  and $ap_mode == "4") {
         //Verifies if karma-hostapd is installed
         if ($hostapd_secure == 1) {
             
-            if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) {
-                include "/usr/share/fruitywifi/www/modules/karma/_info_.php";
+            if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) {
+                include "/usr/share/czananas/www/modules/karma/_info_.php";
                 
                 $hostapd_config_file = "$mod_path/includes/conf/hostapd-secure.conf";
             
@@ -1297,13 +1297,13 @@ if($service != ""  and $ap_mode == "4") {
                 
                 $exec = "$bin_hostapd $mod_path/includes/conf/hostapd-secure.conf -d -f $mod_logs -B";
             } else {
-                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd-secure.conf";
             }
             
         } else {
             
-            if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) {
-                include "/usr/share/fruitywifi/www/modules/karma/_info_.php";
+            if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) {
+                include "/usr/share/czananas/www/modules/karma/_info_.php";
                 
                 $hostapd_config_file = "$mod_path/includes/conf/hostapd.conf";
             
@@ -1328,7 +1328,7 @@ if($service != ""  and $ap_mode == "4") {
                 
                 $exec = "$bin_hostapd $mod_path/includes/conf/hostapd.conf -dd -f $mod_logs -B";
             } else {
-                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/fruitywifi/conf/hostapd.conf";
+                $exec = "/usr/sbin/hostapd -P /var/run/hostapd -B /usr/share/czananas/conf/hostapd.conf";
             }
             
         }
@@ -1346,7 +1346,7 @@ if($service != ""  and $ap_mode == "4") {
         setForwarding();
         
         // CLEAN DHCP log
-        $exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+        $exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
         exec_fruitywifi($exec);
         
         // SET DNSMASQ (DHCP|DNS)

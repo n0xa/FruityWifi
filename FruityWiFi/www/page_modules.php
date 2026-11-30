@@ -83,8 +83,8 @@ include "functions.php";
  * render a list.
  */
 
-$modules_available = "/usr/share/fruitywifi/www/modules-available";
-$modules_enabled   = "/usr/share/fruitywifi/www/modules";
+$modules_available = "/usr/share/czananas/www/modules-available";
+$modules_enabled   = "/usr/share/czananas/www/modules";
 
 function module_meta($info_file) {
 	$meta = array("name" => "", "version" => "");

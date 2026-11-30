@@ -43,13 +43,13 @@ if ($type == "logs") {
 if ($type == "hosts") {
 
     if ($newdata != "") { $newdata = str_replace("\r", "", $newdata);
-        $exec = "/bin/echo '$newdata' > /usr/share/fruitywifi/conf/spoofhost.conf";
-        //exec("/usr/share/fruitywifi/www/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+        $exec = "/bin/echo '$newdata' > /usr/share/czananas/conf/spoofhost.conf";
+        //exec("/usr/share/czananas/www/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
 	exec_fruitywifi($exec);
     }
 
-    $exec = "cat /usr/share/fruitywifi/conf/spoofhost.conf";
-    //exec("/usr/share/fruitywifi/www/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
+    $exec = "cat /usr/share/czananas/conf/spoofhost.conf";
+    //exec("/usr/share/czananas/www/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
     exec_fruitywifi($exec);
     
     echo json_encode($dump);

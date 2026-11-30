@@ -4,7 +4,7 @@ $regex=1; // web interface input validation. KEEP THIS ON (1): it is the
           // primary guard against command injection into the sudo/exec path
           // (see #2). Setting it to 0 disables input validation entirely.
 $regex_extra=" _-.[]*"; // extra characters allowed (input validation).
-$log_path="/usr/share/fruitywifi/logs";
+$log_path="/usr/share/czananas/logs";
 $io_in_iface_extra="-";
 $iface_supplicant="wlan0";
 $supplicant_ssid="";

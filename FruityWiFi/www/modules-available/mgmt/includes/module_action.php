@@ -216,7 +216,7 @@ if($service != "") {
 		exec_fruitywifi($exec);
 		
 		// SET FILTER BLACKLIST|WHITELIST
-		$path_filter_conf = "/usr/share/fruitywifi/conf/mgmt-filter.conf";
+		$path_filter_conf = "/usr/share/czananas/conf/mgmt-filter.conf";
 		
 		// SET HOSTAPD CONF
         if ($mod_mgmt_hostapd_secure == 1) {
@@ -307,7 +307,7 @@ if($service != "") {
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases.mgmt";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases.mgmt";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {
@@ -392,7 +392,7 @@ if($service != "" and $mod_mgmt_ap_mode == "2") { // AIRCRACK (airbase-ng)
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {

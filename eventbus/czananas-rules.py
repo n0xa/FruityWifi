@@ -20,7 +20,7 @@ import time
 from czananas_events import emit, FEED
 
 RULES_FILE = os.environ.get("CZ_RULES", "/etc/czananas/rules.json")
-SCOPE_FILE = os.environ.get("CZ_SCOPE", "/usr/share/fruitywifi/conf/engagement-scope.json")
+SCOPE_FILE = os.environ.get("CZ_SCOPE", "/usr/share/czananas/conf/engagement-scope.json")
 
 
 def load_rules():

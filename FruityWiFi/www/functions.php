@@ -77,7 +77,7 @@ function exec_fruitywifi($exec) {
 
     if ($exec_mode == "danger") {
     
-        $bin_exec = "/usr/share/fruitywifi/bin/danger";
+        $bin_exec = "/usr/share/czananas/bin/danger";
         exec("$bin_exec \"" . $exec . "\"", $output);
         return $output;
         
@@ -109,7 +109,7 @@ function exec_fruitywifi_env($exec) {
 
     if ($exec_mode == "danger") {
     
-        $bin_exec = "/usr/share/fruitywifi/bin/danger";
+        $bin_exec = "/usr/share/czananas/bin/danger";
         exec("$bin_exec \"" . $exec . "\"", $output);
         return $output;
     
@@ -228,7 +228,7 @@ function open_file($filename) {
 
 function start_iface($iface, $ip, $gw) {
 
-    $bin_danger = "/usr/share/fruitywifi/bin/danger";
+    $bin_danger = "/usr/share/czananas/bin/danger";
 
     // START MONITOR MODE (mon0)
     $iface_mon0 = exec("/sbin/ifconfig |grep mon0");
@@ -248,7 +248,7 @@ function start_iface($iface, $ip, $gw) {
 
 function stop_iface($iface, $ip, $gw) {
 
-    $bin_danger = "/usr/share/fruitywifi/bin/danger";
+    $bin_danger = "/usr/share/czananas/bin/danger";
 
     // START MONITOR MODE (mon0)
     $iface_mon0 = exec("/sbin/ifconfig |grep mon0");
@@ -267,7 +267,7 @@ function getIfaceNAME() {
     $ifaces = explode("|", $ifaces);
     */
     
-    $exec = "/usr/bin/python3 /usr/share/fruitywifi/utils/network.py -t getifacename | grep -v lo";
+    $exec = "/usr/bin/python3 /usr/share/czananas/utils/network.py -t getifacename | grep -v lo";
     unset($output);
     exec($exec, $output);
     return $output;
@@ -276,14 +276,14 @@ function getIfaceNAME() {
 function getIfaceIP($iface) {
     //$tmp_ip = exec("/sbin/ifconfig $io_in_iface | grep 'inet addr:' | cut -d: -f2 |awk '{print $1}'");
     //$ip = exec("/sbin/ifconfig $ifaces[$i] | grep 'inet addr:' | cut -d: -f2 |awk '{print $1}'");
-    $exec = "/usr/bin/python3 /usr/share/fruitywifi/utils/network.py -t getifaceip -i $iface";
+    $exec = "/usr/bin/python3 /usr/share/czananas/utils/network.py -t getifaceip -i $iface";
     unset($output);
     exec($exec, $output);
     return $output[0];
 }
 
 function getIfaceMAC($iface) {
-    $exec = "/usr/bin/python3 /usr/share/fruitywifi/utils/network.py -t getifacemac -i $iface";
+    $exec = "/usr/bin/python3 /usr/share/czananas/utils/network.py -t getifacemac -i $iface";
     unset($output);
     exec($exec, $output);
     return $output[0];

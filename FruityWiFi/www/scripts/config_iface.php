@@ -48,13 +48,13 @@ if(isset($_POST["ap_mode"])){
         $exec = "/bin/sed -i 's/io_action=.*/io_action=\\\"at0\\\";/g' ../config/config.php";
 		exec_fruitywifi($exec);
         
-        $exec = "/bin/sed -i 's/interface=.*/interface=at0/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "/bin/sed -i 's/interface=.*/interface=at0/g' /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
     } else {
         $exec = "/bin/sed -i 's/io_action=.*/io_action=\\\"$io_in_iface\\\";/g' ../config/config.php";
 		exec_fruitywifi($exec);
         
-        $exec = "/bin/sed -i 's/interface=.*/interface=$io_in_iface/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "/bin/sed -i 's/interface=.*/interface=$io_in_iface/g' /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
     }
 }
@@ -69,20 +69,20 @@ if(isset($_POST["io_in_iface"])){
     exec_fruitywifi($exec);
 	
     // replace interface in hostapd.conf and hostapd-secure.conf
-    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/hostapd.conf";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
     
-    $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
     
     //EXTRACT MACADDRESS
 	$output = getIfaceMAC($_POST["io_in_iface"]);
 	
-    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd.conf";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
     
     // IF AP_MODE IS AIRMON-NG KEEPS AT0 IN DNSMASQ    
@@ -90,13 +90,13 @@ if(isset($_POST["io_in_iface"])){
         $exec = "/bin/sed -i 's/io_action=.*/io_action=\\\"at0\\\";/g' ../config/config.php";
 		exec_fruitywifi($exec);
         
-        $exec = "/bin/sed -i 's/interface=.*/interface=at0/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "/bin/sed -i 's/interface=.*/interface=at0/g' /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
     } else {
         $exec = "/bin/sed -i 's/io_action=.*/io_action=\\\"".$_POST["io_in_iface"]."\\\";/g' ../config/config.php";
 		exec_fruitywifi($exec);
         
-        $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+        $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
     }
 }
@@ -111,16 +111,16 @@ if(isset($_POST["io_in_ip"])){
     exec_fruitywifi($exec);
 	
     // DNSMASQ (replace ip)
-    $exec = "/bin/sed -i 's/server=.*/server=\/\#\/".$_POST["io_in_ip"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/server=.*/server=\/\#\/".$_POST["io_in_ip"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
 	
-    $exec = "/bin/sed -i 's/listen-address=.*/listen-address=".$_POST["io_in_ip"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/listen-address=.*/listen-address=".$_POST["io_in_ip"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
 	
     $ip = explode(".",$_POST["io_in_ip"]);
     $sub = $ip[0] . "." . $ip[1] . "." . $ip[2];
     
-    $exec = "/bin/sed -i 's/dhcp-range=.*/dhcp-range=".$sub.".50,".$sub.".100,12h/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/dhcp-range=.*/dhcp-range=".$sub.".50,".$sub.".100,12h/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
 }
 
@@ -171,20 +171,20 @@ if(isset($_POST["iface"]) and $_POST["iface"] == "wifi"){
     exec_fruitywifi($exec);
  
     // replace interface in hostapd.conf and hostapd-secure.conf
-    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/hostapd.conf";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+    $exec = "/bin/sed -i 's/^interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
     
-    $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/interface=.*/interface=".$_POST["io_in_iface"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
     
     //EXTRACT MACADDRESS
 	$output = getIfaceMAC($_POST["io_in_iface"]);
 	
-    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd.conf";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+    $exec = "/bin/sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
 
 }
@@ -202,7 +202,7 @@ if(isset($_POST["iface"]) and $_POST["iface"] == "wifi_supplicant"){
 if(isset($_POST["domain"])) {
     $exec = "/bin/sed -i 's/dnsmasq_domain=.*/dnsmasq_domain=\\\"".$_POST["domain"]."\\\";/g' ../config/config.php";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/domain=.*/domain=".$_POST["domain"]."/g' /usr/share/fruitywifi/conf/dnsmasq.conf";
+    $exec = "/bin/sed -i 's/domain=.*/domain=".$_POST["domain"]."/g' /usr/share/czananas/conf/dnsmasq.conf";
     exec_fruitywifi($exec);
 }
 

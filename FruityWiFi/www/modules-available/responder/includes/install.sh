@@ -18,7 +18,7 @@ echo
 /bin/sed -i 's/^HTTP .*/HTTP = Off/g' Responder-master/Responder.conf
 /bin/sed -i 's/^HTTPS.*/HTTPS = Off/g' Responder-master/Responder.conf
 /bin/sed -i 's/^DNS.*/DNS = Off/g' Responder-master/Responder.conf
-cat /dev/null > /usr/share/fruitywifi/logs/responder.log
+cat /dev/null > /usr/share/czananas/logs/responder.log
 /bin/sed -i 's/^SessionLog.*/SessionLog = \/usr\/share\/fruitywifi\/logs\/responder.log/g' Responder-master/Responder.conf
 
 chmod 755 Responder-master/Responder.py

@@ -1,10 +1,10 @@
 <?php
 $srv_port = "8000";
 $srv_https = "";
-$srv_dir = "/usr/share/fruitywifi/www/modules/autostart/includes";
+$srv_dir = "/usr/share/czananas/www/modules/autostart/includes";
 //$web_path = "/FruityWifi";
 $web_path = "";
-$logs = "/usr/share/fruitywifi/logs/autostart.log";
+$logs = "/usr/share/czananas/logs/autostart.log";
 $token = "e5dab9a69988dd65e578041416773149ea57a054";
 
 if ($srv_https == "on") {

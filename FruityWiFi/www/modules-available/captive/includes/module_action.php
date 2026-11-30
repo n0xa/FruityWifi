@@ -140,7 +140,7 @@ if($service == "captive") {
 			$exec = "echo '1' > /proc/sys/net/ipv4/ip_forward";
 			exec_fruitywifi($exec);
 		} else if ($mod_captive_block == "80") {
-			//$script_path = "/usr/share/fruitywifi/conf/dnsmasq-dhcp-script.sh";
+			//$script_path = "/usr/share/czananas/conf/dnsmasq-dhcp-script.sh";
 			$script_path = "$mod_dnsmasq_dhcp_script_path";
 			$exec = "sed -i '/^iptables -t nat -A PREROUTING/d' $script_path";
 			exec_fruitywifi($exec);
@@ -148,7 +148,7 @@ if($service == "captive") {
 			//$exec = "echo 'iptables -t nat -A PREROUTING -p tcp -m mac --mac-source \\\$2 --dport 80 -j DNAT --to-destination $io_in_ip' >> $script_path";
 			exec_fruitywifi($exec);
 		} else if ($mod_captive_block == "open") {
-			//$script_path = "/usr/share/fruitywifi/conf/dnsmasq-dhcp-script.sh";
+			//$script_path = "/usr/share/czananas/conf/dnsmasq-dhcp-script.sh";
 			$script_path = "$mod_dnsmasq_dhcp_script_path";
 			$exec = "sed -i '/^iptables -t nat -A PREROUTING/d' $script_path";
 			exec_fruitywifi($exec);
@@ -227,12 +227,12 @@ if($service == "captive") {
 				$output = exec_fruitywifi($exec);
 			}
 		} else if ($mod_captive_block == "80") {
-			//$script_path = "/usr/share/fruitywifi/conf/dnsmasq-dhcp-script.sh";
+			//$script_path = "/usr/share/czananas/conf/dnsmasq-dhcp-script.sh";
 			$script_path = "$mod_dnsmasq_dhcp_script_path";
 			$exec = "sed -i '/^iptables -t nat -A PREROUTING/d' $script_path";
 			exec_fruitywifi($exec);
 		} else if ($mod_captive_block == "open") {
-			//$script_path = "/usr/share/fruitywifi/conf/dnsmasq-dhcp-script.sh";
+			//$script_path = "/usr/share/czananas/conf/dnsmasq-dhcp-script.sh";
 			$script_path = "$mod_dnsmasq_dhcp_script_path";
 			$exec = "sed -i '/^iptables -t nat -A PREROUTING/d' $script_path";
 			exec_fruitywifi($exec);

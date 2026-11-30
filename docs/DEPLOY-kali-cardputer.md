@@ -35,7 +35,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get -y install php-fpm php-curl php-xml 
 # 2. Get the modernized code
 git clone --branch modernize-php8 https://github.com/n0xa/FruityWifi.git ~/fruitywifi-src
 cd ~/fruitywifi-src
-LOGP=/usr/share/fruitywifi/logs
+LOGP=/usr/share/czananas/logs
 PHPVER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 
 # 3. System user that PHP runs as (has broad sudo - see Security)
@@ -55,11 +55,11 @@ sudo chmod 440 /etc/sudoers.d/fruitywifi
 sudo visudo -cf /etc/sudoers.d/fruitywifi
 
 # 6. Deploy the app
-sudo rm -rf /usr/share/fruitywifi
-sudo cp -a FruityWiFi /usr/share/fruitywifi
+sudo rm -rf /usr/share/czananas
+sudo cp -a FruityWiFi /usr/share/czananas
 sudo mkdir -p "$LOGP"
-sudo ln -sfn "$LOGP" /usr/share/fruitywifi/www/logs
-sudo chown -R fruitywifi:fruitywifi /usr/share/fruitywifi
+sudo ln -sfn "$LOGP" /usr/share/czananas/www/logs
+sudo chown -R fruitywifi:fruitywifi /usr/share/czananas
 
 # 7. nginx site only (ports 8000 http / 8443 https); do NOT touch nginx.conf
 sudo cp nginx-setup/FruityWiFi /etc/nginx/sites-enabled/FruityWiFi
@@ -77,11 +77,11 @@ sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
 
 # 10. REQUIRED on Kali/Debian: the packaged php-fpm unit runs with
 # ProtectSystem=full, which mounts /usr READ-ONLY for the service. The web
-# app writes under /usr/share/fruitywifi (module install, config save, token
+# app writes under /usr/share/czananas (module install, config save, token
 # regen, password change), and sudo does NOT escape that mount namespace, so
 # every such write silently fails. Carve the tree out as writable:
 sudo mkdir -p /etc/systemd/system/php$PHPVER-fpm.service.d
-printf '[Service]\nReadWritePaths=/usr/share/fruitywifi\n' \
+printf '[Service]\nReadWritePaths=/usr/share/czananas\n' \
   | sudo tee /etc/systemd/system/php$PHPVER-fpm.service.d/fruitywifi.conf
 sudo systemctl daemon-reload
 
@@ -102,7 +102,7 @@ sudo nginx -t && sudo systemctl restart nginx
 The Modules tab pulls its catalog (via **show**) from
 `modules-FruityWifi.xml` and installs each module's zip from
 `github.com/xtr4nge/module_<name>`. Installing writes into
-`/usr/share/fruitywifi/www/modules/<name>/` as root (sudo), so after an
+`/usr/share/czananas/www/modules/<name>/` as root (sudo), so after an
 install the files are root-owned; harmless for reading, but
 `chown -R fruitywifi:fruitywifi` them if a module needs to self-update.
 Requires step 10 above, or installs will silently no-op.
@@ -130,7 +130,7 @@ Web UI: `http://<host>:8000` / `https://<host>:8443`. Default login **admin / ad
   or binding to a management interface only:
   ```bash
   php -r 'echo password_hash("NEWPASS", PASSWORD_DEFAULT), "\n";'
-  # put the hash in /usr/share/fruitywifi/www/users.php as $users["admin"]
+  # put the hash in /usr/share/czananas/www/users.php as $users["admin"]
   ```
 
 ## Attack radio (radio roles)

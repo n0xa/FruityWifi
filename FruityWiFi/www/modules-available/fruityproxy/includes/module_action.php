@@ -64,11 +64,11 @@ if($service != "") {
 		} else {
 			
 			if ($us_mode == "sslstrip2") {
-				$exec = "/usr/share/fruitywifi/www/modules/sslstrip2/includes/sslstrip -a -s -l 10000 > /dev/null 2 &";;
+				$exec = "/usr/share/czananas/www/modules/sslstrip2/includes/sslstrip -a -s -l 10000 > /dev/null 2 &";;
 			} else if ($us_mode == "sslstrip") {
-				$exec = "/usr/share/fruitywifi/www/modules/sslstrip/includes/sslstrip -a -s -l 10000 > /dev/null 2 &";;
+				$exec = "/usr/share/czananas/www/modules/sslstrip/includes/sslstrip -a -s -l 10000 > /dev/null 2 &";;
 			} else if ($us_mode == "mitmf") {
-				$exec = "cd /usr/share/fruitywifi/www/modules/mitmf/includes/; ./mitmf $io_action > /dev/null &";
+				$exec = "cd /usr/share/czananas/www/modules/mitmf/includes/; ./mitmf $io_action > /dev/null &";
 			}
 			
 			exec_fruitywifi($exec);
@@ -178,18 +178,18 @@ if ($upload == "upload") {
 }
 
 if ($action == "download") {
-    $exec = "git clone https://github.com/xtr4nge/module_$module.git /usr/share/fruitywifi/www/modules/$module";
+    $exec = "git clone https://github.com/xtr4nge/module_$module.git /usr/share/czananas/www/modules/$module";
     //exec_fruitywifi($exec);
 
-    //$exec = "wget https://github.com/xtr4nge/module_$module/archive/v$version.zip -O /usr/share/fruitywifi/www/modules/module_$module-$version.zip";
+    //$exec = "wget https://github.com/xtr4nge/module_$module/archive/v$version.zip -O /usr/share/czananas/www/modules/module_$module-$version.zip";
     $exec = "wget https://raw.githubusercontent.com/xtr4nge/FruityProxy/master/plugins/$plugin.py -O /tmp/$plugin.py";
     exec_fruitywifi($exec);
 	/*
-    $exec = "unzip /usr/share/fruitywifi/www/modules/module_$module-$version.zip -d /usr/share/fruitywifi/www/modules/";
+    $exec = "unzip /usr/share/czananas/www/modules/module_$module-$version.zip -d /usr/share/czananas/www/modules/";
     exec_fruitywifi($exec);
-    $exec = "rm /usr/share/fruitywifi/www/modules/module_$module-$version.zip";
+    $exec = "rm /usr/share/czananas/www/modules/module_$module-$version.zip";
     exec_fruitywifi($exec);
-    $exec = "mv /usr/share/fruitywifi/www/modules/module_$module-$version /usr/share/fruitywifi/www/modules/$module";
+    $exec = "mv /usr/share/czananas/www/modules/module_$module-$version /usr/share/czananas/www/modules/$module";
     exec_fruitywifi($exec);
     */
     

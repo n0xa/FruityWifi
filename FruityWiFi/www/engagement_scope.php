@@ -36,7 +36,7 @@
 if (!function_exists('scope_norm_mac')) {
 
 if (!defined('FW_SCOPE_FILE')) {
-    define('FW_SCOPE_FILE', '/usr/share/fruitywifi/conf/engagement-scope.json');
+    define('FW_SCOPE_FILE', '/usr/share/czananas/conf/engagement-scope.json');
 }
 
 // Normalize a MAC to lowercase aa:bb:cc:dd:ee:ff, or "" if not a valid MAC.

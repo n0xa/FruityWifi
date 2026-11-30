@@ -9,7 +9,7 @@
 +from flask import Flask
 +import json
 +
-+CONFIG_FILE = "/usr/share/fruitywifi/www/modules/fruitydns/includes/dnschef-master/fruitydns.conf"
++CONFIG_FILE = "/usr/share/czananas/www/modules/fruitydns/includes/dnschef-master/fruitydns.conf"
 +#config = ConfigObj(CONFIG_FILE)
 +
 +TIME_FORMAT = "%Y-%m-%d %H:%M:%S"

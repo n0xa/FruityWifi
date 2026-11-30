@@ -182,7 +182,7 @@ Loading, please wait...
             
             <?php
             // COPIED FROM AP MODULE ws.php (I need to pull this together...)    
-            $data = open_file("/usr/share/fruitywifi/logs/dhcp.leases");
+            $data = open_file("/usr/share/czananas/logs/dhcp.leases");
             $out = explode("\n", $data);
             
             $leases = [];

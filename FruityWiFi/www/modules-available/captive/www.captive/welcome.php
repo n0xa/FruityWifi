@@ -24,9 +24,9 @@ header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 ?>
 <?php
-include "/usr/share/fruitywifi/www/config/config.php";
-include "/usr/share/fruitywifi/www/modules/captive/_info_.php";
-include "/usr/share/fruitywifi/www/functions.php";
+include "/usr/share/czananas/www/config/config.php";
+include "/usr/share/czananas/www/modules/captive/_info_.php";
+include "/usr/share/czananas/www/functions.php";
 include "_portal_functions.php";
 ?>
 <!DOCTYPE html>

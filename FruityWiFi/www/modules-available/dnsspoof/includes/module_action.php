@@ -47,7 +47,7 @@ if($service == "dnsspoof") {
         //exec("$bin_danger \"$exec\"" ); //DEPRECATED
 	exec_fruitywifi($exec);
 	
-        $exec = "$bin_dnsspoof -i $io_action -f /usr/share/fruitywifi/conf/spoofhost.conf > /dev/null 2> $mod_logs &";
+        $exec = "$bin_dnsspoof -i $io_action -f /usr/share/czananas/conf/spoofhost.conf > /dev/null 2> $mod_logs &";
         //exec("$bin_danger \"$exec\"" ); //DEPRECATED
 	exec_fruitywifi($exec);
 	

@@ -1,7 +1,7 @@
 <?php
 $mod_name="karma";
 $mod_version="1.7";
-$mod_path="/usr/share/fruitywifi/www/modules/$mod_name";
+$mod_path="/usr/share/czananas/www/modules/$mod_name";
 $mod_logs="$log_path/$mod_name.log"; 
 $mod_logs_history="$mod_path/includes/logs/";
 $mod_logs_panel="enabled";
@@ -25,7 +25,7 @@ $bin_route = "/sbin/route";
 $bin_perl = "/usr/bin/perl";
 
 # ISUP
-//$mod_isup="/usr/share/fruitywifi/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd-phy0 karma_get_state | tail -1 | grep EN";
+//$mod_isup="/usr/share/czananas/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd-phy0 karma_get_state | tail -1 | grep EN";
 //$mod_isup="$bin_danger \"$mod_path/includes/hostapd_cli -p /var/run/hostapd-phy0 karma_get_state | grep 'ENABLE'\"";
 $mod_isup="$bin_sudo $mod_path/includes/hostapd_cli -p /var/run/hostapd karma_get_state | grep 'ENABLE'";
 ?>

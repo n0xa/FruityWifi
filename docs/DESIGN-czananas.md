@@ -209,7 +209,7 @@ speak it and the UI is PHP.
 every privileged action runs through `exec_fruitywifi()` →
 `sudo sh -c "$exec"`, the `fruitywifi` service user is `NOPASSWD:ALL`, and to
 make raw-radio tools work from the web UI the php-fpm unit itself was granted
-`ReadWritePaths=/usr/share/fruitywifi` and `RestrictAddressFamilies=AF_PACKET`.
+`ReadWritePaths=/usr/share/czananas` and `RestrictAddressFamilies=AF_PACKET`.
 So the **network-facing web worker effectively holds raw-packet access and a
 shell path to root** — and `sudo sh -c "$exec"` with interpolated input is a
 command-injection surface on top. The bettercap/mana/mdk3 modules all launch

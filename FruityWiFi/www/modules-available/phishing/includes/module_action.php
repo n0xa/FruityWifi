@@ -99,7 +99,7 @@ if($service == $mod_name) {
 
 /*
 if($service == "install_portal") {
-    $exec = "/bin/ln -s /usr/share/fruitywifi/www/modules/captive/www.captive /var/www/site/captive";
+    $exec = "/bin/ln -s /usr/share/czananas/www/modules/captive/www.captive /var/www/site/captive";
     //exec("$bin_danger \"$exec\""); //DEPRECATED
     exec_fruitywifi($exec);
 }

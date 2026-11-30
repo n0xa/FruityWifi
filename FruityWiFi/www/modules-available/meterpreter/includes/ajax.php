@@ -43,13 +43,13 @@ if ($type == "logs") {
 if ($type == "inject") {
 
     if ($newdata != "") { $newdata = str_replace("\r", "", $newdata);
-        $exec = "/bin/echo '$newdata' > /usr/share/fruitywifi/www/modules/sslstrip/includes/inject.txt";
-        //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+        $exec = "/bin/echo '$newdata' > /usr/share/czananas/www/modules/sslstrip/includes/inject.txt";
+        //exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
         $output = exec_fruitywifi($exec);
     }
 
-    $exec = "cat /usr/share/fruitywifi/www/modules/sslstrip/includes/inject.txt";
-    //exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
+    $exec = "cat /usr/share/czananas/www/modules/sslstrip/includes/inject.txt";
+    //exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $dump); //DEPRECATED
     $dump = exec_fruitywifi($exec);
 
     echo json_encode($dump);

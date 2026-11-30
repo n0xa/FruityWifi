@@ -9,11 +9,11 @@ $data = json_decode($input, true);
 // ----------------------
 // JSON
 // ----------------------
-include "/usr/share/fruitywifi/www/modules/captive/_info_.php";
-include "/usr/share/fruitywifi/www/functions.php";
+include "/usr/share/czananas/www/modules/captive/_info_.php";
+include "/usr/share/czananas/www/functions.php";
 
 //$json_file = "/tmp/captiveJSON.txt";
-//$json_file = "/usr/share/fruitywifi/www/modules/captive/includes/captive_db.json";
+//$json_file = "/usr/share/czananas/www/modules/captive/includes/captive_db.json";
 
 function create_db_file() {
 	global $json_file;
@@ -90,7 +90,7 @@ echo json_encode($data["ip"]);
 // ----------------------
 // SQL LITE
 // ----------------------
-$db_path = "/usr/share/fruitywifi/www/modules/captive/includes/db/db.sqlite3";
+$db_path = "/usr/share/czananas/www/modules/captive/includes/db/db.sqlite3";
 //$db_path = "db/db.sqlite3";
 
 // CREATE DATABASE

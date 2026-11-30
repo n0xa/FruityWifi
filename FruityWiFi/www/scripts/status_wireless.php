@@ -35,7 +35,7 @@ if ($regex == 1) {
 $service = $_GET['service'] ?? "";
 $action = $_GET['action'] ?? "";
 
-$bin_danger = "/usr/share/fruitywifi/bin/danger";
+$bin_danger = "/usr/share/czananas/bin/danger";
 $bin_killall = "/usr/bin/killall";
 $bin_ifconfig = "/sbin/ifconfig";
 $bin_iptables = "/sbin/iptables";
@@ -150,22 +150,22 @@ if($service == "wireless" and $ap_mode == "1") {
         exec_fruitywifi($exec);
 		
 		//$exec = "/etc/init.d/dnsmasq restart";
-		$exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+		$exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
 	
 		//Verifies if karma-hostapd is installed
 		if ($hostapd_secure == 1) {
 			
 			//REPLACE SSID
-			$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+			$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/czananas/conf/hostapd-secure.conf";
 			exec_fruitywifi($exec);
 			
 			//REPLACE IFACE                
-			$exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+			$exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/czananas/conf/hostapd-secure.conf";
 			exec_fruitywifi($exec);
 			
 			//REPLACE WPA_PASSPHRASE
-			$exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+			$exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/czananas/conf/hostapd-secure.conf";
 			exec_fruitywifi($exec);
 			
 			//EXTRACT MACADDRESS
@@ -173,22 +173,22 @@ if($service == "wireless" and $ap_mode == "1") {
 			$output = getIfaceMAC($io_in_iface);
 			
 			//REPLACE MAC
-			$exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+			$exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd-secure.conf";
 			exec_fruitywifi($exec);
 			
-			$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+			$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd-secure.conf";
 		} else {
 			
 			//REPLACE SSID
-			$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+			$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' /usr/share/czananas/conf/hostapd.conf";
 			exec_fruitywifi($exec);
 			
 			//REPLACE IFACE                
-			$exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+			$exec = "$bin_sed -i 's/^interface=.*/interface=".$io_in_iface."/g' /usr/share/czananas/conf/hostapd.conf";
 			exec_fruitywifi($exec);
 			
 			//REPLACE WPA_PASSPHRASE
-			$exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+			$exec = "$bin_sed -i 's/wpa_passphrase=.*/wpa_passphrase=".$hostapd_wpa_passphrase."/g' /usr/share/czananas/conf/hostapd.conf";
 			exec_fruitywifi($exec);
 			
 			//EXTRACT MACADDRESS
@@ -196,10 +196,10 @@ if($service == "wireless" and $ap_mode == "1") {
 			$output = getIfaceMAC($io_in_iface);
 			
 			//REPLACE BSSID
-			$exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+			$exec = "$bin_sed -i 's/^bssid=.*/bssid=".$output."/g' /usr/share/czananas/conf/hostapd.conf";
 			exec_fruitywifi($exec);
 			
-			$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd.conf";
+			$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd.conf";
 		}
 		exec_fruitywifi($exec);
 
@@ -212,7 +212,7 @@ if($service == "wireless" and $ap_mode == "1") {
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {
@@ -221,7 +221,7 @@ if($service == "wireless" and $ap_mode == "1") {
 		cleanNetworkManager();
 	
 		/*
-		if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) {
+		if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) {
 			$exec = "$bin_killall hostapd";
 		} else {
 			$exec = "$bin_killall hostapd";			
@@ -303,7 +303,7 @@ if($service == "wireless" and $ap_mode == "2") { // AIRCRACK (airbase-ng)
 		$exec = "$bin_ifconfig at0 up $io_in_ip netmask 255.255.255.0";
 		exec_fruitywifi($exec);
 
-		$exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+		$exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
 		
 		// IPTABLES	FLUSH	
@@ -315,7 +315,7 @@ if($service == "wireless" and $ap_mode == "2") { // AIRCRACK (airbase-ng)
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {
@@ -409,14 +409,14 @@ if($service == "wireless"  and $ap_mode == "3") {
 		$exec = "chattr +i /etc/resolv.conf";
         exec_fruitywifi($exec);
 		
-		$exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+		$exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
 	
 		//Verifies if mana-hostapd is installed
 		if ($hostapd_secure == 1) {
 			
-			if (file_exists("/usr/share/fruitywifi/www/modules/mana/includes/hostapd")) {
-				include "/usr/share/fruitywifi/www/modules/mana/_info_.php";
+			if (file_exists("/usr/share/czananas/www/modules/mana/includes/hostapd")) {
+				include "/usr/share/czananas/www/modules/mana/_info_.php";
 				
 				//REPLACE SSID
 				$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' $mod_path/includes/conf/hostapd-secure.conf";
@@ -440,13 +440,13 @@ if($service == "wireless"  and $ap_mode == "3") {
 				
 				$exec = "$bin_hostapd $mod_path/includes/conf/hostapd-secure.conf >> $mod_logs &";
 			} else {
-				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd-secure.conf";
 			}
 			
 		} else {
 			
-			if (file_exists("/usr/share/fruitywifi/www/modules/mana/includes/hostapd")) {
-				include "/usr/share/fruitywifi/www/modules/mana/_info_.php";
+			if (file_exists("/usr/share/czananas/www/modules/mana/includes/hostapd")) {
+				include "/usr/share/czananas/www/modules/mana/_info_.php";
 				
 				//REPLACE SSID
 				$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' $mod_path/includes/conf/hostapd.conf";
@@ -466,7 +466,7 @@ if($service == "wireless"  and $ap_mode == "3") {
 				
 				$exec = "$bin_hostapd $mod_path/includes/conf/hostapd.conf >> $mod_logs &";
 			} else {
-				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd.conf";
+				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd.conf";
 			}
 			
 		}
@@ -481,7 +481,7 @@ if($service == "wireless"  and $ap_mode == "3") {
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {
@@ -584,14 +584,14 @@ if($service == "wireless"  and $ap_mode == "4") {
 		$exec = "chattr +i /etc/resolv.conf";
         exec_fruitywifi($exec);
 		
-		$exec = "$bin_dnsmasq -C /usr/share/fruitywifi/conf/dnsmasq.conf";
+		$exec = "$bin_dnsmasq -C /usr/share/czananas/conf/dnsmasq.conf";
 		exec_fruitywifi($exec);
 	
 		//Verifies if karma-hostapd is installed
 		if ($hostapd_secure == 1) {
 			
-			if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) {
-				include "/usr/share/fruitywifi/www/modules/karma/_info_.php";
+			if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) {
+				include "/usr/share/czananas/www/modules/karma/_info_.php";
 				
 				//REPLACE SSID
 				$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' $mod_path/includes/conf/hostapd-secure.conf";
@@ -615,13 +615,13 @@ if($service == "wireless"  and $ap_mode == "4") {
 				
 				$exec = "$bin_hostapd $mod_path/includes/conf/hostapd-secure.conf >> $mod_logs &";
 			} else {
-				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd-secure.conf";
+				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd-secure.conf";
 			}
 			
 		} else {
 			
-			if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) {
-				include "/usr/share/fruitywifi/www/modules/karma/_info_.php";
+			if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) {
+				include "/usr/share/czananas/www/modules/karma/_info_.php";
 				
 				//REPLACE SSID
 				$exec = "$bin_sed -i 's/^ssid=.*/ssid=".$hostapd_ssid."/g' $mod_path/includes/conf/hostapd.conf";
@@ -641,7 +641,7 @@ if($service == "wireless"  and $ap_mode == "4") {
 				
 				$exec = "$bin_hostapd $mod_path/includes/conf/hostapd.conf >> $mod_logs &";
 			} else {
-				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/fruitywifi/conf/hostapd.conf";
+				$exec = "/usr/sbin/hostapd -P /var/run/hostapd-phy0 -B /usr/share/czananas/conf/hostapd.conf";
 			}
 			
 		}
@@ -656,7 +656,7 @@ if($service == "wireless"  and $ap_mode == "4") {
 		exec_fruitywifi($exec);
 		
 		// CLEAN DHCP log
-		$exec = "$bin_echo '' > /usr/share/fruitywifi/logs/dhcp.leases";
+		$exec = "$bin_echo '' > /usr/share/czananas/logs/dhcp.leases";
 		exec_fruitywifi($exec);
 
 	} else if($action == "stop") {
@@ -690,7 +690,7 @@ if($service == "wireless"  and $ap_mode == "4") {
 	}
 }
 
-#sed -i 's/interface=.*/interface=wlan0/g' /usr/share/fruitywifi/conf/dnsmasq.conf
+#sed -i 's/interface=.*/interface=wlan0/g' /usr/share/czananas/conf/dnsmasq.conf
 
 header('Location: ../action.php');
 

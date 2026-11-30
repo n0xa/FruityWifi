@@ -129,9 +129,9 @@ if(isset($_POST["newSSID"])){
     exec_fruitywifi($exec);
     
     // replace interface in hostapd.conf and hostapd-secure.conf
-    $exec = "/bin/sed -i 's/^ssid=.*/ssid=".$_POST["newSSID"]."/g' /usr/share/fruitywifi/conf/hostapd.conf";
+    $exec = "/bin/sed -i 's/^ssid=.*/ssid=".$_POST["newSSID"]."/g' /usr/share/czananas/conf/hostapd.conf";
     exec_fruitywifi($exec);
-    $exec = "/bin/sed -i 's/^ssid=.*/ssid=".$_POST["newSSID"]."/g' /usr/share/fruitywifi/conf/hostapd-secure.conf";
+    $exec = "/bin/sed -i 's/^ssid=.*/ssid=".$_POST["newSSID"]."/g' /usr/share/czananas/conf/hostapd-secure.conf";
     exec_fruitywifi($exec);
 }
 
@@ -240,10 +240,10 @@ $ifaces = getIfaceNAME();
             &nbsp;[AP]
             <select class="form-control input-sm" style="width:140px" onchange="this.form.submit()" name="ap_mode">
                 <option value="1" <?php if ($ap_mode == 1) echo "selected"?> >Hostapd</option>
-                <?php if (file_exists("/usr/share/fruitywifi/www/modules/mana/includes/hostapd")) { ?>
+                <?php if (file_exists("/usr/share/czananas/www/modules/mana/includes/hostapd")) { ?>
                 <option value="3" <?php if ($ap_mode == 3) echo "selected"?> >Hostapd-Mana</option>
                 <?php } ?>
-                <?php if (file_exists("/usr/share/fruitywifi/www/modules/karma/includes/hostapd")) { ?>
+                <?php if (file_exists("/usr/share/czananas/www/modules/karma/includes/hostapd")) { ?>
                 <option value="4" <?php if ($ap_mode == 4) echo "selected"?> >Hostapd-Karma</option>
                 <?php } ?>
                 <option value="2" <?php if ($ap_mode == 2) echo "selected"?> >Airmon-ng</option>

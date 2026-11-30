@@ -49,8 +49,8 @@ function killRegex($regex){
 	}	
 }
 
-//$script_path = "/usr/share/fruitywifi/conf/dnsmasq-dhcp-script.sh";
-$script_path = "/usr/share/fruitywifi/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
+//$script_path = "/usr/share/czananas/conf/dnsmasq-dhcp-script.sh";
+$script_path = "/usr/share/czananas/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
 
 if($service == "faraday") {
     
@@ -59,8 +59,8 @@ if($service == "faraday") {
         // INCLUDE rc.local
         $line_search = "faraday-client.py";
         
-		$line_add = "python /usr/share/fruitywifi/www/modules/faraday/includes/faraday-client.py -s \\\"$mod_faraday_server\\\" -p $mod_faraday_port -f createHostAndInterface -d \\\"\\\$3|\\\$2|\\\$4|$mod_faraday_severity\\\"";
-		//$line_add = "python /usr/share/fruitywifi/www/modules/faraday/includes/faraday-client.py";
+		$line_add = "python /usr/share/czananas/www/modules/faraday/includes/faraday-client.py -s \\\"$mod_faraday_server\\\" -p $mod_faraday_port -f createHostAndInterface -d \\\"\\\$3|\\\$2|\\\$4|$mod_faraday_severity\\\"";
+		//$line_add = "python /usr/share/czananas/www/modules/faraday/includes/faraday-client.py";
 		
 		$exec = "sed -i '/$line_search/d' $script_path";
 		exec_fruitywifi($exec);

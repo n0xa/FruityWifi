@@ -6,7 +6,7 @@
 	}
 </style>
 <?php
-include "/usr/share/fruitywifi/www/functions.php";
+include "/usr/share/czananas/www/functions.php";
 
 function getIP() {
 	if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
@@ -41,7 +41,7 @@ function getMAC($ip) {
 }
 
 function getMacAddress($p_ip) {
-    $path = "/usr/share/fruitywifi/logs/dhcp.leases";
+    $path = "/usr/share/czananas/logs/dhcp.leases";
     
     $exec = "grep '$p_ip' $path | awk {'print $2'}";
     exec($exec, $output);
@@ -51,7 +51,7 @@ function getMacAddress($p_ip) {
 
 
 function getStationHostname($p_ip) {
-    $path = "/usr/share/fruitywifi/logs/dhcp.leases";
+    $path = "/usr/share/czananas/logs/dhcp.leases";
     
     $exec = "grep '$p_ip' $path | awk {'print $4'}";
     exec($exec, $output);

@@ -178,9 +178,9 @@ if ($logfile != "" and $action == "delete") {
         $log_ap = "";
     } if ($ap_mode == 3) {
         $mode_name = "Hostapd-Mana";
-        $log_ap = "/usr/share/fruitywifi/logs/mana.log";
+        $log_ap = "/usr/share/czananas/logs/mana.log";
         
-        $exec = "sudo /usr/share/fruitywifi/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_get_state | tail -1 | grep 'MANA EN'";
+        $exec = "sudo /usr/share/czananas/www/modules/mana/includes/hostapd_cli -p /var/run/hostapd mana_get_state | tail -1 | grep 'MANA EN'";
         $ismoduleup = exec_fruitywifi("$exec");
         if ($ismoduleup[0] == "MANA ENABLED") {
             echo "&nbsp;&nbsp;&nbsp; Mana  <font color='lime'><b>enabled</b></font>.&nbsp; | <a href='includes/module_action.php?worker=mana&action=stop&page=module'><b>stop</b></a><br>";
@@ -190,9 +190,9 @@ if ($logfile != "" and $action == "delete") {
         
     } if ($ap_mode == 4) {
         $mode_name = "Hostapd-Karma";
-        $log_ap = "/usr/share/fruitywifi/logs/karma.log";
+        $log_ap = "/usr/share/czananas/logs/karma.log";
         
-        $exec = "/usr/share/fruitywifi/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_get_state | grep 'ENABLE'";
+        $exec = "/usr/share/czananas/www/modules/karma/includes/hostapd_cli -p /var/run/hostapd karma_get_state | grep 'ENABLE'";
         $ismoduleup = exec_fruitywifi("$exec");
         if ($ismoduleup[0] == "ENABLED") {
             echo "&nbsp;&nbsp; Karma  <font color='lime'><b>enabled</b></font>.&nbsp; | <a href='includes/module_action.php?worker=karma&action=stop&page=module'><b>stop</b></a><br>";
@@ -701,7 +701,7 @@ Loading, please wait...
             <input class="btn btn-default btn-sm" type="submit" value="Refresh">
             <br><br>
             <?php
-                $filename = "/usr/share/fruitywifi/conf/ssid.conf";
+                $filename = "/usr/share/czananas/conf/ssid.conf";
             
                 $data = open_file($filename);
                 

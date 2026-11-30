@@ -23,7 +23,7 @@ class WebServiceExtended extends WebService {
 	// POOL STATION
 	public function getPoolStation()
 	{
-		$data = open_file("/usr/share/fruitywifi/conf/pool-station.conf");
+		$data = open_file("/usr/share/czananas/conf/pool-station.conf");
 		$out = explode("\n", $data);
 		
 		$output = [];
@@ -39,7 +39,7 @@ class WebServiceExtended extends WebService {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/conf/pool-station.conf";
+		$file = "/usr/share/czananas/conf/pool-station.conf";
 		
 		$exec = "echo '".$value."' >> $file";
 		$out = exec_fruitywifi($exec);
@@ -51,7 +51,7 @@ class WebServiceExtended extends WebService {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/conf/pool-station.conf";
+		$file = "/usr/share/czananas/conf/pool-station.conf";
 		
 		$exec = "sed -i '/".$value."/d' $file";
 		$out = exec_fruitywifi($exec);
@@ -62,7 +62,7 @@ class WebServiceExtended extends WebService {
 	// POOL SSID
 	public function getPoolSSID()
 	{
-		$data = open_file("/usr/share/fruitywifi/conf/pool-ssid.conf");
+		$data = open_file("/usr/share/czananas/conf/pool-ssid.conf");
 		$out = explode("\n", $data);
 		
 		$output = [];
@@ -78,7 +78,7 @@ class WebServiceExtended extends WebService {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/conf/pool-ssid.conf";
+		$file = "/usr/share/czananas/conf/pool-ssid.conf";
 		
 		$exec = "echo '".$value."' >> $file";
 		$out = exec_fruitywifi($exec);
@@ -90,7 +90,7 @@ class WebServiceExtended extends WebService {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/conf/pool-ssid.conf";
+		$file = "/usr/share/czananas/conf/pool-ssid.conf";
 		
 		$exec = "sed -i '/".$value."/d' $file";
 		$out = exec_fruitywifi($exec);
@@ -105,7 +105,7 @@ class WebServiceExtended extends WebService {
 		include "functions.php";
 		include "../../../config/config.php";
 		
-		$data = open_file("/usr/share/fruitywifi/logs/dhcp.leases");
+		$data = open_file("/usr/share/czananas/logs/dhcp.leases");
 		$out = explode("\n", $data);
 		
 		$leases = [];

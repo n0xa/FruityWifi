@@ -9,14 +9,14 @@ version="2.4.3"
 # --------------------------------------------------------
 php_version="8.2"
 # --------------------------------------------------------
-# Setup log path. default=/usr/share/fruitywifi/logs
+# Setup log path. default=/usr/share/czananas/logs
 # --------------------------------------------------------
-fruitywifi_log_path="/usr/share/fruitywifi/logs"
+czananas_log_path="/usr/share/czananas/logs"
 # --------------------------------------------------------
 # --------------------------------------------------------
 # FruityWiFi set defaults [init.d]
 # --------------------------------------------------------
-fruitywifi_init_defaults="onboot"
+czananas_init_defaults="onboot"
 # --------------------------------------------------------
 
 find FruityWiFi -type d -exec chmod 755 {} \;
@@ -30,12 +30,12 @@ cd tmp-install
 apt-get update
 
 echo "--------------------------------"
-echo "Creates user fruitywifi"
+echo "Creates user czananas"
 echo "--------------------------------"
-adduser --disabled-password --quiet --system --home /var/run/fruitywifi --no-create-home --gecos "FruityWiFi" --group fruitywifi
-#usermod -a -G inet fruitywifi # *****ERROR?!***** REPLACED? REMOVED? COMMENT?
+adduser --disabled-password --quiet --system --home /var/run/czananas --no-create-home --gecos "CZAnanas" --group czananas
+#usermod -a -G inet czananas # *****ERROR?!***** REPLACED? REMOVED? COMMENT?
 
-echo "[fruitywifi user has been created]"
+echo "[czananas user has been created]"
 echo
 
 apt-get -y install gettext make intltool build-essential automake autoconf uuid uuid-dev dos2unix curl sudo unzip lsb-release tcpdump 
@@ -171,7 +171,7 @@ cp nginx-setup/fpm/8443.conf /etc/php/$php_version/fpm/pool.d/
 
 # On systemd (Kali/modern Debian) the php-fpm unit ships with
 # ProtectSystem=full, which mounts /usr read-only for the service. The web UI
-# needs to write under /usr/share/fruitywifi (enabling modules symlinks, logs),
+# needs to write under /usr/share/czananas (enabling modules symlinks, logs),
 # and sudo does NOT escape that mount namespace, so grant write access back with
 # a service drop-in. (Tracked in #7: mutable data should ultimately move out of
 # /usr entirely; this drop-in is the interim fix.)
@@ -181,12 +181,12 @@ cp nginx-setup/fpm/8443.conf /etc/php/$php_version/fpm/pool.d/
 # (bettercap, mdk3, ... via sudo) need AF_PACKET for sniffing/injection, and sudo
 # does not escape that restriction either, so add it back here (merged with the
 # unit's base set). This widens the web server's sandbox deliberately -- it is
-# the whole point of the tool -- and the fruitywifi user is already NOPASSWD:ALL.
+# the whole point of the tool -- and the czananas user is already NOPASSWD:ALL.
 if [ -d /run/systemd/system ]; then
     mkdir -p /etc/systemd/system/php$php_version-fpm.service.d
-    cat > /etc/systemd/system/php$php_version-fpm.service.d/fruitywifi.conf <<EOF
+    cat > /etc/systemd/system/php$php_version-fpm.service.d/czananas.conf <<EOF
 [Service]
-ReadWritePaths=/usr/share/fruitywifi
+ReadWritePaths=/usr/share/czananas
 RestrictAddressFamilies=AF_PACKET
 EOF
     systemctl daemon-reload
@@ -199,13 +199,13 @@ fi
 echo "[nginx setup completed]"
 echo
 
-DIR="/usr/share/fruitywifi"
+DIR="/usr/share/czananas"
 if [ -d "$DIR" ]; then
 	echo "--------------------------------"
 	echo "BACKUP CORE AND MODULES"
 	echo "--------------------------------"
 	cmd=`date +"%Y-%m-%d-%H-%M-%S"`
-	mv $DIR fruitywifi.BAK.$cmd	
+	mv $DIR czananas.BAK.$cmd	
 	echo
 fi
 
@@ -219,14 +219,14 @@ echo "--------------------------------"
 echo "Config log path"
 echo "--------------------------------"
 
-EXEC="s,^\$log_path=.*,\$log_path=\""$fruitywifi_log_path"\";,g"
+EXEC="s,^\$log_path=.*,\$log_path=\""$czananas_log_path"\";,g"
 sed -i "$EXEC" FruityWiFi/www/config/config.php
-EXEC="s,^log-facility=.*,log-facility="$fruitywifi_log_path"/dnsmasq.log,g"
+EXEC="s,^log-facility=.*,log-facility="$czananas_log_path"/dnsmasq.log,g"
 sed -i "$EXEC" FruityWiFi/conf/dnsmasq.conf
-EXEC="s,^dhcp-leasefile=.*,dhcp-leasefile="$fruitywifi_log_path"/dhcp.leases,g"
+EXEC="s,^dhcp-leasefile=.*,dhcp-leasefile="$czananas_log_path"/dhcp.leases,g"
 sed -i "$EXEC" FruityWiFi/conf/dnsmasq.conf
-EXEC="s,^Defaults:fruitywifi logfile =.*,Defaults:fruitywifi logfile = "$fruitywifi_log_path"/sudo.log,g"
-sed -i "$EXEC" sudo-setup/fruitywifi
+EXEC="s,^Defaults:czananas logfile =.*,Defaults:czananas logfile = "$czananas_log_path"/sudo.log,g"
+sed -i "$EXEC" sudo-setup/czananas
 
 echo "[logs setup completed]"
 echo
@@ -259,22 +259,22 @@ echo "--------------------------------"
 echo "Setup Sudo"
 echo "--------------------------------"
 cd $root_path
-cp -a sudo-setup/fruitywifi /etc/sudoers.d/
-chown root:root /etc/sudoers.d/fruitywifi
+cp -a sudo-setup/czananas /etc/sudoers.d/
+chown root:root /etc/sudoers.d/czananas
 
 echo "[sudo setup completed]"
 echo
 
 
-cp -a FruityWiFi /usr/share/fruitywifi
-#mkdir $fruitywifi_log_path
-ln -s $fruitywifi_log_path /usr/share/fruitywifi/www/logs
+mkdir -p /usr/share/czananas && cp -a FruityWiFi/. /usr/share/czananas/
+#mkdir $czananas_log_path
+ln -s $czananas_log_path /usr/share/czananas/www/logs
 
-# The web app runs as the fruitywifi service user, so it must own its tree --
+# The web app runs as the czananas service user, so it must own its tree --
 # otherwise it can read but not write (enabling module symlinks, logs). cp -a
 # above preserves whatever owned the source checkout (e.g. the cloning user),
 # so set ownership explicitly here.
-chown -R fruitywifi:fruitywifi /usr/share/fruitywifi
+chown -R czananas:czananas /usr/share/czananas
 
 echo "--------------------------------"
 echo "Set a random admin password"
@@ -295,8 +295,8 @@ $s = preg_replace_callback(
     $s, 1, $cnt);
 if ($cnt > 0) { file_put_contents($path, $s); } else { fwrite(STDERR, "users.php pattern not found\n"); exit(1); }
 PHP
-if php /tmp/fw_setpass.php /usr/share/fruitywifi/www/users.php "$FW_ADMIN_HASH"; then
-    chown fruitywifi:fruitywifi /usr/share/fruitywifi/www/users.php
+if php /tmp/fw_setpass.php /usr/share/czananas/www/users.php "$FW_ADMIN_HASH"; then
+    chown czananas:czananas /usr/share/czananas/www/users.php
     echo "[random admin password set]"
 else
     echo "[WARNING: could not set random password; default admin/admin remains (will be force-changed at first login)]"
@@ -307,7 +307,7 @@ rm -f /tmp/fw_setpass.php
 echo
 
 # START/STOP SERVICES
-if [[ $fruitywifi_init_defaults == "onboot" ]]
+if [[ $czananas_init_defaults == "onboot" ]]
 then
 	echo "--------------------------------"
 	echo "START SERVICES"

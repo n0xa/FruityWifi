@@ -27,7 +27,7 @@ class WebServiceExtendedPlus extends WebServiceExtended {
 		//$exec = "python scan-recon.py -i mon0 ";
 		//$out = exec_fruitywifi($exec);
 				
-		$data = open_file("/usr/share/fruitywifi/logs/detectrogue.log");
+		$data = open_file("/usr/share/czananas/logs/detectrogue.log");
 		$out = explode("\n", $data);
 		
 		$output = [];
@@ -51,7 +51,7 @@ class WebServiceExtendedPlus extends WebServiceExtended {
 	// POOL BSSID
 	public function getPoolBSSID()
 	{
-		$data = open_file("/usr/share/fruitywifi/www/modules/detectrogue/includes/list.conf");
+		$data = open_file("/usr/share/czananas/www/modules/detectrogue/includes/list.conf");
 		$out = explode("\n", $data);
 		
 		$output = [];
@@ -67,7 +67,7 @@ class WebServiceExtendedPlus extends WebServiceExtended {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/www/modules/detectrogue/includes/list.conf";
+		$file = "/usr/share/czananas/www/modules/detectrogue/includes/list.conf";
 		
 		$exec = "echo '".$value."' >> $file";
 		$out = exec_fruitywifi($exec);
@@ -79,7 +79,7 @@ class WebServiceExtendedPlus extends WebServiceExtended {
 	{
 		include "functions.php";
 		
-		$file = "/usr/share/fruitywifi/www/modules/detectrogue/includes/list.conf";
+		$file = "/usr/share/czananas/www/modules/detectrogue/includes/list.conf";
 		
 		$exec = "sed -i '/".$value."/d' $file";
 		$out = exec_fruitywifi($exec);

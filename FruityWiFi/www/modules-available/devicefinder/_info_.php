@@ -1,7 +1,7 @@
 <?php
 $mod_name="devicefinder";
 $mod_version="1.0";
-$mod_path="/usr/share/fruitywifi/www/modules/$mod_name";
+$mod_path="/usr/share/czananas/www/modules/$mod_name";
 $mod_logs="$log_path/$mod_name.log"; 
 $mod_logs_history="$mod_path/includes/logs/";
 $mod_panel="show";
@@ -14,7 +14,7 @@ $mod_mode = "2";
 # ISUP
 $mod_isup="ps aux|grep -E 'ik_wifi_device_finder.py' | grep -v grep | awk '{print $2}'";
 # EXEC
-$bin_danger = "/usr/share/fruitywifi/bin/danger";
+$bin_danger = "/usr/share/czananas/bin/danger";
 $bin_sudo = "/usr/bin/sudo";
 $bin_python = "/usr/bin/python";
 $bin_ifconfig = "/sbin/ifconfig";

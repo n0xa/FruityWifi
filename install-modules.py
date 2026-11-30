@@ -26,7 +26,7 @@ from pprint import pprint
 import subprocess, os
 
 # get FruityWifi version
-cmd = "cat /usr/share/fruitywifi/www/config/config.php |grep version"
+cmd = "cat /usr/share/czananas/www/config/config.php |grep version"
 f = os.popen(cmd)
 output = f.read()
 version = str(output).replace('\n','').replace('$version="v','').replace('";','')
@@ -68,10 +68,10 @@ for modules in dom.getElementsByTagName('module'):
 	# Install module
 	if (float(version.replace(".",""))) >= float(info['required'].replace(".","")):
 		print info['name'] + " v" + info['version']
-		cmd_install = "git clone https://github.com/xtr4nge/module_"+info['name']+".git /usr/share/fruitywifi/www/modules/"+info['name']
+		cmd_install = "git clone https://github.com/xtr4nge/module_"+info['name']+".git /usr/share/czananas/www/modules/"+info['name']
 		print cmd_install
 		os.system(cmd_install)
-		cmd_install = "cd /usr/share/fruitywifi/www/modules/"+info['name']+"/includes/; chmod 755 install.sh; ./install.sh;"
+		cmd_install = "cd /usr/share/czananas/www/modules/"+info['name']+"/includes/; chmod 755 install.sh; ./install.sh;"
 		os.system(cmd_install)
 		print
 	else: 

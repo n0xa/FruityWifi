@@ -33,7 +33,7 @@
 include "config/config.php";
 include "functions.php";
 
-//$bin_danger = "/usr/share/fruitywifi/bin/danger"; //DEPRECATED
+//$bin_danger = "/usr/share/czananas/bin/danger"; //DEPRECATED
 
 function showLog($filename, $path) {
 

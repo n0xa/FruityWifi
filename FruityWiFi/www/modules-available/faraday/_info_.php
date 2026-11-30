@@ -1,7 +1,7 @@
 <?php
 $mod_name="faraday";
 $mod_version="1.0";
-$mod_path="/usr/share/fruitywifi/www/modules/$mod_name";
+$mod_path="/usr/share/czananas/www/modules/$mod_name";
 $mod_logs="$log_path/$mod_name.log"; 
 $mod_logs_history="$mod_path/includes/logs/";
 $mod_logs_panel="disabled";
@@ -28,5 +28,5 @@ $bin_touch = "/usr/bin/touch";
 $bin_mv = "/bin/mv";
 
 # ISUP
-$mod_isup="grep 'faraday-client.py' /usr/share/fruitywifi/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
+$mod_isup="grep 'faraday-client.py' /usr/share/czananas/www/modules/ap/includes/dnsmasq-dhcp-script.sh";
 ?>

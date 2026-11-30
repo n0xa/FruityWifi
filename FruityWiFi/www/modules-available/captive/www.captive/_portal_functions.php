@@ -65,7 +65,7 @@ function getMAC($ip) {
 }
 
 function injectPayload() {
-    $filename = "/usr/share/fruitywifi/www/modules/captive/includes/inject.txt";
+    $filename = "/usr/share/czananas/www/modules/captive/includes/inject.txt";
     $inject = open_file($filename);
     echo $inject;
 }
@@ -77,7 +77,7 @@ function injectRecon() {
 function setRedirect() {
     global $io_in_ip;
     $debug = false;
-    $redirect_file = "/usr/share/fruitywifi/www/modules/captive/includes/redirect.txt";
+    $redirect_file = "/usr/share/czananas/www/modules/captive/includes/redirect.txt";
     $domain = trim($_SERVER["HTTP_HOST"]);
     $ip = trim($_SERVER['REMOTE_ADDR']);
     
@@ -107,7 +107,7 @@ function setRedirect() {
 
 function getRedirect() {
     global $io_in_ip;
-    $redirect_file = "/usr/share/fruitywifi/www/modules/captive/includes/redirect.txt";
+    $redirect_file = "/usr/share/czananas/www/modules/captive/includes/redirect.txt";
     $ip = trim($_SERVER['REMOTE_ADDR']);
     
     exec("grep '$ip=' $redirect_file", $out);

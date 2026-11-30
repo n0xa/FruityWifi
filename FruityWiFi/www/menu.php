@@ -19,8 +19,8 @@
 <?php
 error_reporting(E_ALL ^ E_NOTICE);
 
-include_once "/usr/share/fruitywifi/www/login_check.php";
-include_once "/usr/share/fruitywifi/www/config/config.php";
+include_once "/usr/share/czananas/www/login_check.php";
+include_once "/usr/share/czananas/www/config/config.php";
 ?>
 <link rel="stylesheet" href="/css/bootstrap.css" />
 <link rel="stylesheet" href="/css/bootstrap-menu.css" />

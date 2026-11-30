@@ -25,7 +25,7 @@ $service = $_POST["service"] ?? "";
 $path = $_POST["path"] ?? "";
 
 $exec = "tail -n 5 $path";
-//exec("/usr/share/fruitywifi/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
+//exec("/usr/share/czananas/bin/danger \"" . $exec . "\"", $output); //DEPRECATED
 $output = exec_fruitywifi($exec);
 //exec($exec, $output);
 

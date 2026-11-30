@@ -16,7 +16,7 @@ Amid growing concerns about web-borne attacks against clients, including mobile 
 <br>
 <b>BeEF Install</b>:
 <font face="monospace">
-<br>cd /usr/share/fruitywifi/www/modules/beef/includes
+<br>cd /usr/share/czananas/www/modules/beef/includes
 <br>chmod 755 install.sh
 <br>./install.sh
 </font>

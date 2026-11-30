@@ -62,11 +62,11 @@ $action = $_GET["action"];
 // SAVE DNSSPOOF HOSTS
 if ($newdata != "") { 
     //$newdata = preg_replace(13,  "", $newdata);
-    $exec = "$bin_echo '$newdata' > /usr/share/fruitywifi/conf/spoofhost.conf";
+    $exec = "$bin_echo '$newdata' > /usr/share/czananas/conf/spoofhost.conf";
     //exec("$bin_danger \"$exec\"", $output); //DEPRECATED
     exec_fruitywifi($exec);
     
-    $exec = "$bin_dos2unix /usr/share/fruitywifi/conf/spoofhost.conf";
+    $exec = "$bin_dos2unix /usr/share/czananas/conf/spoofhost.conf";
     //exec("$bin_danger \"$exec\"", $output); //DEPRECATED
     exec_fruitywifi($exec);
 }
@@ -167,7 +167,7 @@ if ($logfile != "" and $action == "delete") {
         <input type=submit value="save">
         <br><br>
         <?php
-            $filename = "/usr/share/fruitywifi/conf/spoofhost.conf";
+            $filename = "/usr/share/czananas/conf/spoofhost.conf";
 
             /*
             $fh = fopen($filename, "r") or die("Could not open file.");
