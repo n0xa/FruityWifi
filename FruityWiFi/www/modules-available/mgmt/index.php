@@ -40,7 +40,7 @@ $(function() {
 </head>
 <body>
 
-<?php include "../menu.php"; ?>
+<?php include "../../menu.php"; ?>
 
 <br>
 

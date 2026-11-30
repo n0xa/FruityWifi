@@ -121,7 +121,7 @@ if ($logfile != "" and $action == "delete") {
 
 ?>
 
-<?php include "../menu.php"; ?>
+<?php include "../../menu.php"; ?>
 
 <br>
 
