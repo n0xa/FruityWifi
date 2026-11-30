@@ -436,7 +436,9 @@ func statGlob(pattern string) []fileInfo {
 // scanning), root *.csv = READY, uploaded/*.csv = W/P/D/E (from the feed).
 func wigleLogRows(scanning bool, tx []feed.WigleTx) []ui.WigleRow {
 	dir := kismetLogDir()
+	const maxTotal = 10
 	var rows []ui.WigleRow
+	shown := map[string]bool{} // WiGLE filenames already represented by a local file
 	for i, f := range statGlob(filepath.Join(dir, "*.kismet")) {
 		st := "NEW"
 		if scanning && i == 0 {
@@ -447,19 +449,29 @@ func wigleLogRows(scanning bool, tx []feed.WigleTx) []ui.WigleRow {
 	for _, f := range statGlob(filepath.Join(dir, "*.csv")) {
 		rows = append(rows, ui.WigleRow{Name: filepath.Base(f.path), State: "READY", MB: int(f.size >> 20)})
 	}
-	for n, f := range statGlob(filepath.Join(dir, "uploaded", "*.csv")) {
-		if n >= 12 {
-			break
-		}
+	for _, f := range statGlob(filepath.Join(dir, "uploaded", "*.csv")) {
 		base := filepath.Base(f.path)
 		r := ui.WigleRow{Name: base, State: "UP"}
 		for _, t := range tx {
 			if t.File != "" && strings.Contains(t.File, base) {
 				r.State, r.Gps, r.Pct, r.Wait = t.Status, t.Gps, t.Pct, t.Wait
+				shown[t.File] = true
 				break
 			}
 		}
 		rows = append(rows, r)
+	}
+	// Round out with recent WiGLE history not present locally -- uploads whose
+	// CSVs were deleted, or done before the folder pipeline existed. tx is
+	// newest-first, so this surfaces the latest done/queued ones.
+	for _, t := range tx {
+		if len(rows) >= maxTotal {
+			break
+		}
+		if t.File == "" || shown[t.File] {
+			continue
+		}
+		rows = append(rows, ui.WigleRow{Name: t.File, State: t.Status, Gps: t.Gps, Pct: t.Pct, Wait: t.Wait})
 	}
 	return rows
 }
