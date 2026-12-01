@@ -87,6 +87,7 @@ ssid=%s
 channel=%d
 hw_mode=g
 ctrl_interface=/var/run/hostapd-mana
+ctrl_interface_group=czananas
 enable_mana=1
 mana_loud=%d
 mana_macacl=0

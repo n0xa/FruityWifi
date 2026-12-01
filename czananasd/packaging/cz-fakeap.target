@@ -4,5 +4,5 @@ Documentation=file:///usr/share/doc/czananas/DESIGN-czananas.md
 # A mode is a target that composes privsep units. czananasd starts/stops THIS
 # (polkit-scoped); the members come up via Wants and stop via their PartOf.
 # Captive-portal behavior (dnsmasq + cz-portal + responder) joins here later.
-Wants=cz-fakeap-ap.service cz-fakeap-harvest.service
+Wants=cz-fakeap-ap.service cz-fakeap-harvest.service cz-fakeap-beacon.service
 After=network.target
