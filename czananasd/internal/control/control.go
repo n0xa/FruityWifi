@@ -190,7 +190,13 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		return ok(portal.Load(c.portalPath()))
 
 	case "fakeap.get":
-		return ok(loadFakeAP(c.fakeapSettingsPath()))
+		s := loadFakeAP(c.fakeapSettingsPath())
+		// Embed the resolved primary SSID (top-of-pool, else stored, else default)
+		// so clients render what the AP will actually beacon, not the raw setting.
+		return ok(struct {
+			FakeAPSettings
+			PrimarySSID string `json:"primary_ssid"`
+		}{s, c.primarySSID(s)})
 
 	case "fakeap.genconf":
 		// Regenerate the hostapd-mana config without starting the radio -- for

@@ -97,6 +97,13 @@ func main() {
 				Pool: []ui.FakePoolRow{{SSID: "attwifi", State: "active"}}, Sel: 0,
 			}, 0)
 			ui.TextEntry(frame, t, "Add pool SSID", "MyHomeNet_5G")
+		case "help":
+			frame = ui.FakeAP(t, preview, ui.FakeAPData{
+				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
+				Behavior: "portal", Pool: []ui.FakePoolRow{{SSID: "attwifi", State: "active"}}, Sel: 0,
+			}, 0)
+			title, hints := helpFor(scrFakeAP, true)
+			ui.HelpOverlay(frame, t, title, hints)
 		default:
 			frame = ui.Home(t, *sel, preview)
 		}
@@ -226,6 +233,9 @@ func main() {
 		editing, editPrompt, editBuf, editCommit = true, prompt, seed, commit
 	}
 
+	// Context help overlay ('h' on any screen -> keys for that screen).
+	helpOpen := false
+
 	draw := func() {
 		b := sysinfo.Battery()
 		up := kismetUp()
@@ -250,7 +260,7 @@ func main() {
 			}
 			frame = ui.FakeAP(t, bar, ui.FakeAPData{
 				Running:      cpStatus.Mode == "fakeap",
-				SSID:         faCfg.SSID,
+				SSID:         effSSID(faCfg),
 				Channel:      faCfg.Channel,
 				Loud:         faCfg.Loud,
 				Presentation: faCfg.Presentation,
@@ -263,7 +273,7 @@ func main() {
 			frame = ui.Settings(t, bar, ui.SettingsData{
 				Sel:             setSel,
 				ThemeName:       t.Name,
-				SSID:            faCfg.SSID,
+				SSID:            effSSID(faCfg),
 				Channel:         faCfg.Channel,
 				Loud:            faCfg.Loud,
 				ScopeMode:       cpStatus.Scope.Mode,
@@ -313,6 +323,10 @@ func main() {
 		}
 		if editing {
 			ui.TextEntry(frame, t, editPrompt, editBuf)
+		}
+		if helpOpen {
+			title, hints := helpFor(screen, cpStatus.Mode == "fakeap")
+			ui.HelpOverlay(frame, t, title, hints)
 		}
 		panel.Blit(frame)
 	}
@@ -368,6 +382,17 @@ func main() {
 						editBuf += string(r)
 					}
 				}
+				draw()
+				continue
+			}
+			// Context help: any key dismisses; 'h' on a screen opens it.
+			if helpOpen {
+				helpOpen = false
+				draw()
+				continue
+			}
+			if ev.Code == input.KeyH {
+				helpOpen = true
 				draw()
 				continue
 			}
@@ -734,6 +759,69 @@ func boolStr(b bool) string {
 		return "1"
 	}
 	return "0"
+}
+
+// effSSID is the SSID the AP will actually beacon: the daemon-resolved primary
+// (top-of-pool, else stored, else default), falling back to the raw setting.
+func effSSID(f ctl.FakeAP) string {
+	if f.PrimarySSID != "" {
+		return f.PrimarySSID
+	}
+	return f.SSID
+}
+
+// helpFor returns the title + hotkey hints for the 'h' context-help overlay on a
+// given screen. Screens keep a one-line footer and defer the full key list here.
+func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
+	h := func(key, action string) ui.Hint { return ui.Hint{Key: key, Action: action} }
+	switch screen {
+	case scrFakeAP:
+		sKey := "start FakeAP"
+		if fakeapRunning {
+			sKey = "stop FakeAP"
+		}
+		return "FakeAP keys", []ui.Hint{
+			h("F / X", "select pool SSID"),
+			h("S", sKey),
+			h("L", "loud / KARMA on-off"),
+			h("R", "remove / restore SSID"),
+			h("B", "blacklist SSID (no undo)"),
+			h("A", "add pool SSID"),
+			h("G", "behavior portal / gateway"),
+			h("T", "rotate pool on-off"),
+			h("Esc", "back"),
+		}
+	case scrSettings:
+		return "Settings keys", []ui.Hint{
+			h("F / X", "move row"),
+			h("Z / C", "change value"),
+			h("Enter", "edit / open"),
+			h("Esc", "back"),
+		}
+	case scrScan:
+		return "Scan keys", []ui.Hint{
+			h("S", "start / stop scan"),
+			h("F / X", "scroll list"),
+			h("Esc", "back"),
+		}
+	case scrAlerts:
+		return "Alerts keys", []ui.Hint{
+			h("F / X", "scroll"),
+			h("Esc", "back"),
+		}
+	case scrScopeGate:
+		return "Scope gate keys", []ui.Hint{
+			h("F / X", "move row"),
+			h("Z / C", "change"),
+			h("Enter", "confirm"),
+		}
+	default:
+		return "Keys", []ui.Hint{
+			h("F/Z/X/C", "navigate"),
+			h("Enter", "open tile"),
+			h("h", "help on any screen"),
+		}
+	}
 }
 
 // cycleSSID steps through the FakeAP SSID presets from the current value.

@@ -35,6 +35,7 @@ const (
 	KeyEnter = 28
 	KeyS     = 31
 	KeyG     = 34
+	KeyH     = 35
 	KeyF     = 33 // Up
 	KeyZ     = 44 // Left
 	KeyX     = 45 // Down

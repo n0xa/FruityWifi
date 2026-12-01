@@ -27,7 +27,7 @@ const (
 	faHdrY   = barH + 48
 	faListY  = barH + 62
 	faRowH   = 15
-	FaRows   = 3 // visible pool rows (exported for the caller's scroll math)
+	FaRows   = 4 // visible pool rows (exported for the caller's scroll math)
 )
 
 // FakeAP renders the rogue-AP control screen (DESIGN §5.6): a settings line, then
@@ -125,14 +125,12 @@ func drawPoolRow(c *image.RGBA, t Theme, y int, r FakePoolRow, seld bool) {
 }
 
 func faFooter(c *image.RGBA, t Theme, running bool) {
-	// Two lines: power/pool keys, then add/behavior/rotation keys.
-	y1, y2 := ScreenH-24, ScreenH-12
-	fillRect(c, 0, y1-3, ScreenW, 1, dim(t.Accent, 0.4))
-	line1 := "S start  L loud  R off  B blk"
+	y := ScreenH - 13
+	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
+	key := "S start"
 	if running {
-		line1 = "S stop  L loud  R off  B blk"
+		key = "S stop"
 	}
-	text(c, 8, y1, line1, dim(t.Text, 0.5), 1)
-	text(c, 8, y2, "A add  G mode  T rot", dim(t.Text, 0.5), 1)
-	text(c, ScreenW-8-textWidth("Esc", 1), y2, "Esc", dim(t.Text, 0.5), 1)
+	text(c, 8, y, key+"   h keys", dim(t.Text, 0.5), 1)
+	text(c, ScreenW-8-textWidth("Esc", 1), y, "Esc", dim(t.Text, 0.5), 1)
 }

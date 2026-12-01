@@ -125,9 +125,24 @@ mana_loud=%d
 mana_macacl=0
 macaddr_acl=0
 deny_mac_file=%s
-`, c.cfg.AttackIface, s.SSID, s.Channel, loud, macFile)
+`, c.cfg.AttackIface, c.primarySSID(s), s.Channel, loud, macFile)
 
 	return os.WriteFile(filepath.Join(dir, "hostapd-mana.conf"), []byte(conf), 0644)
+}
+
+// primarySSID resolves the beacon's primary SSID (principle of least surprise):
+// the first active pool entry if the pool has one, else the stored AP SSID, else
+// "Free WiFi". A single-entry active pool therefore IS a single stable AP.
+func (c *Controller) primarySSID(s FakeAPSettings) string {
+	for _, e := range loadPool(c.cfg.PoolPath) {
+		if e.State != "removed" {
+			return e.SSID
+		}
+	}
+	if strings.TrimSpace(s.SSID) != "" {
+		return s.SSID
+	}
+	return "Free WiFi"
 }
 
 // writeFakeAPNet regenerates the L3 layer's config from the FakeAP settings:

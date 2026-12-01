@@ -159,8 +159,9 @@ type FakeAP struct {
 	Channel      int    `json:"channel"`
 	Loud         bool   `json:"loud"`
 	Presentation string `json:"presentation"`
-	Behavior     string `json:"behavior"`    // portal | gateway
-	RotatePool   bool   `json:"rotate_pool"` // SSID-pool spray (fights sustained joins)
+	Behavior     string `json:"behavior"`     // portal | gateway
+	RotatePool   bool   `json:"rotate_pool"`  // SSID-pool spray (fights sustained joins)
+	PrimarySSID  string `json:"primary_ssid"` // resolved beacon SSID (top-of-pool/else)
 }
 
 func (c *Client) FakeapGet() (FakeAP, error) {
