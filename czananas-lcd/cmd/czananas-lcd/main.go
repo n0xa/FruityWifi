@@ -79,6 +79,7 @@ func main() {
 		case "fakeap":
 			frame = ui.FakeAP(t, preview, ui.FakeAPData{
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
+				Behavior: "gateway", Rotate: true,
 				Pool: []ui.FakePoolRow{
 					{SSID: "attwifi", State: "active"}, {SSID: "xfinitywifi", State: "active"},
 					{SSID: "Starbucks WiFi", State: "removed"}, {SSID: "eduroam", State: "active"},
@@ -253,6 +254,8 @@ func main() {
 				Channel:      faCfg.Channel,
 				Loud:         faCfg.Loud,
 				Presentation: faCfg.Presentation,
+				Behavior:     faCfg.Behavior,
+				Rotate:       faCfg.RotatePool,
 				Pool:         pool,
 				Sel:          faSel,
 			}, scroll)
@@ -485,6 +488,28 @@ func main() {
 							loadFakeap()
 						}
 					})
+				case ev.Code == input.KeyG: // cycle L3 behavior: portal <-> gateway
+					nb := "gateway"
+					if faCfg.Behavior == "gateway" {
+						nb = "portal"
+					}
+					if s, err := cp.FakeapSet(map[string]string{"behavior": nb}); err == nil {
+						faCfg = s
+					}
+					toast = "MODE " + faCfg.Behavior
+					if cpStatus.Mode == "fakeap" {
+						toast += " (restart to apply)"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(5*time.Second)
+				case ev.Code == input.KeyT: // toggle SSID-pool rotation
+					if s, err := cp.FakeapSet(map[string]string{"rotate_pool": boolStr(!faCfg.RotatePool)}); err == nil {
+						faCfg = s
+					}
+					toast = "ROTATE " + onOff(faCfg.RotatePool)
+					if cpStatus.Mode == "fakeap" {
+						toast += " (restart to apply)"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(5*time.Second)
 				default:
 					continue
 				}

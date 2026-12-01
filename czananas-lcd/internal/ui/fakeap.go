@@ -15,6 +15,8 @@ type FakeAPData struct {
 	Channel      int
 	Loud         bool
 	Presentation string
+	Behavior     string // portal | gateway (L3 disposition)
+	Rotate       bool   // SSID-pool rotation (visibility vs connectability)
 	Pool         []FakePoolRow
 	Sel          int // selected pool row (for remove/blacklist)
 }
@@ -25,7 +27,7 @@ const (
 	faHdrY   = barH + 48
 	faListY  = barH + 62
 	faRowH   = 15
-	FaRows   = 4 // visible pool rows (exported for the caller's scroll math)
+	FaRows   = 3 // visible pool rows (exported for the caller's scroll math)
 )
 
 // FakeAP renders the rogue-AP control screen (DESIGN §5.6): a settings line, then
@@ -46,7 +48,7 @@ func FakeAP(t Theme, bar Bar, d FakeAPData, scroll int) *image.RGBA {
 	strokeRect(c, bx, faTitleY+2, bw, 14, bcol)
 	text(c, bx+5, faTitleY+4, badge, bcol, 1)
 
-	// Settings line: "SSID"  chN  LOUD/quiet  presentation (running x cursor).
+	// Settings line: "SSID"  chN  LOUD/quiet  behavior  rot:on/off.
 	ssid := d.SSID
 	if ssid == "" {
 		ssid = "(unset)"
@@ -55,16 +57,29 @@ func FakeAP(t Theme, bar Bar, d FakeAPData, scroll int) *image.RGBA {
 	if d.Loud {
 		loud, lcol = "LOUD", rgb(0xffd23f)
 	}
+	beh, bcol2 := d.Behavior, dim(t.Palette[3], 0.9)
+	if beh == "" {
+		beh = "portal"
+	}
+	if beh == "gateway" {
+		bcol2 = rgb(0xff9f45) // gateway = routes victim traffic out: warmer colour
+	}
+	rot, rcol := "rot:off", dim(t.Text, 0.45)
+	if d.Rotate {
+		rot, rcol = "rot:on", rgb(0xffd23f)
+	}
 	x := 8
-	s := "\"" + truncate(ssid, 14) + "\""
+	s := "\"" + truncate(ssid, 12) + "\""
 	text(c, x, faSetY, s, t.Text, 1)
 	x += textWidth(s, 1) + 8
 	s = "ch" + itoa(d.Channel)
 	text(c, x, faSetY, s, dim(t.Text, 0.7), 1)
-	x += textWidth(s, 1) + 12
+	x += textWidth(s, 1) + 10
 	text(c, x, faSetY, loud, lcol, 1)
-	x += textWidth(loud, 1) + 12
-	text(c, x, faSetY, d.Presentation, dim(t.Palette[3], 0.9), 1)
+	x += textWidth(loud, 1) + 10
+	text(c, x, faSetY, beh, bcol2, 1)
+	x += textWidth(beh, 1) + 10
+	text(c, x, faSetY, rot, rcol, 1)
 
 	// Pool header + divider.
 	hdr := "SSID POOL"
@@ -110,12 +125,14 @@ func drawPoolRow(c *image.RGBA, t Theme, y int, r FakePoolRow, seld bool) {
 }
 
 func faFooter(c *image.RGBA, t Theme, running bool) {
-	y := ScreenH - 13
-	fillRect(c, 0, y-3, ScreenW, 1, dim(t.Accent, 0.4))
-	left := "S start  L loud  R off  B blk"
+	// Two lines: power/pool keys, then add/behavior/rotation keys.
+	y1, y2 := ScreenH-24, ScreenH-12
+	fillRect(c, 0, y1-3, ScreenW, 1, dim(t.Accent, 0.4))
+	line1 := "S start  L loud  R off  B blk"
 	if running {
-		left = "S stop  L loud  R off  B blk"
+		line1 = "S stop  L loud  R off  B blk"
 	}
-	text(c, 8, y, left, dim(t.Text, 0.5), 1)
-	text(c, ScreenW-8-textWidth("Esc", 1), y, "Esc", dim(t.Text, 0.5), 1)
+	text(c, 8, y1, line1, dim(t.Text, 0.5), 1)
+	text(c, 8, y2, "A add  G mode  T rot", dim(t.Text, 0.5), 1)
+	text(c, ScreenW-8-textWidth("Esc", 1), y2, "Esc", dim(t.Text, 0.5), 1)
 }
