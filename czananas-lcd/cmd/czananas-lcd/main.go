@@ -37,7 +37,12 @@ const (
 	scrScan
 	scrScopeGate
 	scrFakeAP
+	scrSettings
 )
+
+// ssidPresets are the cycle choices for the FakeAP SSID on the Settings screen
+// (free-text entry is a web affordance; these cover the common lures).
+var ssidPresets = []string{"Free WiFi", "attwifi", "xfinitywifi", "Guest", "Starbucks WiFi", "eduroam", "Google Starbucks"}
 
 const maxAlerts = 200
 
@@ -80,6 +85,11 @@ func main() {
 					{SSID: "Google Starbucks", State: "active"},
 				}, Sel: 1,
 			}, 0)
+		case "settings":
+			frame = ui.Settings(t, preview, ui.SettingsData{
+				Sel: ui.SetChannel, ThemeName: t.Name, SSID: "Free WiFi", Channel: 6, Loud: true,
+				ScopeMode: "blacklist", CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
+			})
 		default:
 			frame = ui.Home(t, *sel, preview)
 		}
@@ -198,6 +208,7 @@ func main() {
 			faSel = 0
 		}
 	}
+	setSel := 0 // Settings screen row
 
 	draw := func() {
 		b := sysinfo.Battery()
@@ -230,6 +241,18 @@ func main() {
 				Pool:         pool,
 				Sel:          faSel,
 			}, scroll)
+		case scrSettings:
+			frame = ui.Settings(t, bar, ui.SettingsData{
+				Sel:             setSel,
+				ThemeName:       t.Name,
+				SSID:            faCfg.SSID,
+				Channel:         faCfg.Channel,
+				Loud:            faCfg.Loud,
+				ScopeMode:       cpStatus.Scope.Mode,
+				CtlOK:           cpOK,
+				WigleConfigured: wStatus.Configured,
+				AttackIface:     ifaceOf(cpStatus),
+			})
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -419,6 +442,62 @@ func main() {
 				default:
 					continue
 				}
+			case scrSettings:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = scrHome
+				case up:
+					setSel = (setSel + ui.SetRows - 1) % ui.SetRows
+				case down:
+					setSel = (setSel + 1) % ui.SetRows
+				case left, right:
+					delta := 1
+					if left {
+						delta = -1
+					}
+					switch setSel {
+					case ui.SetTheme:
+						ti = (ti + delta + len(themeOrder)) % len(themeOrder)
+					case ui.SetSSID:
+						faCfg.SSID = cycleSSID(faCfg.SSID, delta)
+						if s, err := cp.FakeapSet(map[string]string{"ssid": faCfg.SSID}); err == nil {
+							faCfg = s
+						}
+					case ui.SetChannel:
+						ch := faCfg.Channel + delta
+						if ch < 1 {
+							ch = 1
+						}
+						if ch > 13 {
+							ch = 13
+						}
+						if s, err := cp.FakeapSet(map[string]string{"channel": fmt.Sprintf("%d", ch)}); err == nil {
+							faCfg = s
+						}
+					case ui.SetLoud:
+						if s, err := cp.FakeapSet(map[string]string{"loud": boolStr(!faCfg.Loud)}); err == nil {
+							faCfg = s
+						}
+					}
+				case ev.Code == input.KeyEnter:
+					switch setSel {
+					case ui.SetLoud:
+						if s, err := cp.FakeapSet(map[string]string{"loud": boolStr(!faCfg.Loud)}); err == nil {
+							faCfg = s
+						}
+					case ui.SetScope:
+						if sc, err := cp.ScopeGet(); err == nil {
+							gateMode = sc.Mode
+							if gateMode == "" {
+								gateMode = "blacklist"
+							}
+							gateBroadcast = sc.AllowBroadcast
+						}
+						gateSel, screen = ui.GateMode, scrScopeGate
+					}
+				default:
+					continue
+				}
 			case scrScopeGate:
 				switch {
 				case ev.Code == input.KeyEsc:
@@ -476,6 +555,9 @@ func main() {
 					case 3: // FAKEAP
 						loadFakeap()
 						screen, scroll, faSel = scrFakeAP, 0, 0
+					case 4: // SETTINGS
+						loadFakeap() // settings edits the FakeAP config too
+						screen, setSel = scrSettings, 0
 					default:
 						continue // other screens come next
 					}
@@ -565,6 +647,34 @@ func onOff(b bool) string {
 		return "ON"
 	}
 	return "OFF"
+}
+
+func boolStr(b bool) string {
+	if b {
+		return "1"
+	}
+	return "0"
+}
+
+// cycleSSID steps through the FakeAP SSID presets from the current value.
+func cycleSSID(cur string, delta int) string {
+	idx := 0
+	for i, s := range ssidPresets {
+		if s == cur {
+			idx = i
+			break
+		}
+	}
+	idx = (idx + delta + len(ssidPresets)) % len(ssidPresets)
+	return ssidPresets[idx]
+}
+
+// ifaceOf returns the one attack-radio interface czananasd reports.
+func ifaceOf(s ctl.Status) string {
+	for k := range s.Radios {
+		return k
+	}
+	return ""
 }
 
 func devRows(m map[string]feed.Device) []ui.DevRow {
