@@ -1,0 +1,14 @@
+[Unit]
+Description=CZAnanas Stress runner (mdk3, scope-gated, DESIGN §5.7)
+PartOf=cz-stress.target
+After=cz-stress.target
+
+[Service]
+Type=simple
+# mdk3 needs raw-radio + monitor-mode control -> root (same §5.4 cap-scoping debt
+# as the other radio units). czananasd generates /usr/share/czananas/conf/stress/
+# argv + target files from the scope before this starts; the wrapper only execs.
+ExecStart=/usr/local/sbin/cz-stress-run
+Restart=no
+StandardOutput=append:/usr/share/czananas/logs/stress.log
+StandardError=append:/usr/share/czananas/logs/stress.log

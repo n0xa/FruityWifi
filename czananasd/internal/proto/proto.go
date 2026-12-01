@@ -60,6 +60,13 @@ type ScopeSummary struct {
 	AllowBroadcast bool   `json:"allow_broadcast"`
 }
 
+// StressInfo is the stress.get/set payload: the selected mdk3 test + speed.
+type StressInfo struct {
+	Test string `json:"test"` // a|b|d|m|p
+	Name string `json:"name"`
+	PPS  int    `json:"pps"`
+}
+
 // PoolEntry mirrors one conf/pool.json SSID (§5.6): active = beaconed,
 // removed = soft-excluded (re-activated if probed again).
 type PoolEntry struct {

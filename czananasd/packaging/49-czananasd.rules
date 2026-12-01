@@ -14,7 +14,8 @@ polkit.addRule(function(action, subject) {
     var unit = action.lookup("unit");
     var allowed = [
         "czananas-kismet.service",
-        "cz-fakeap.target"
+        "cz-fakeap.target",
+        "cz-stress.target"
     ];
     if (allowed.indexOf(unit) === -1) {
         return;

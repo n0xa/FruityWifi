@@ -37,6 +37,9 @@ type mode struct {
 var modes = map[string]mode{
 	"scan":   {units: []string{"czananas-kismet.service"}, needsRadio: true, attackKind: "passive", available: true},
 	"fakeap": {units: []string{"cz-fakeap.target"}, needsRadio: true, attackKind: "broadcast", available: true},
+	// Stress's attack kind is per-test; buildStressArgv does the real scope
+	// enforcement, so the generic gate uses "" (configured + not-inert-whitelist).
+	"stress": {units: []string{"cz-stress.target"}, needsRadio: true, attackKind: "", available: true},
 }
 
 // Controller serialises every intent behind one mutex -- mode changes and the
@@ -189,6 +192,36 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		}
 		return ok(portal.Load(c.portalPath()))
 
+	case "stress.get":
+		return ok(c.stressInfo())
+
+	case "stress.set":
+		s := loadStress(c.stressSettingsPath())
+		if v, present := req.Opts["test"]; present && stressNames[v] != "" {
+			s.Test = v
+		}
+		if v, present := req.Opts["pps"]; present {
+			if n, e := strconv.Atoi(v); e == nil && n >= 0 {
+				s.PPS = n
+			}
+		}
+		if err := saveStress(c.stressSettingsPath(), s); err != nil {
+			return fail(err.Error())
+		}
+		return ok(c.stressInfo())
+
+	case "stress.argv":
+		// Build (and persist) the mdk3 argv for the configured test under the live
+		// scope WITHOUT starting -- validates enforcement + command, no RF.
+		argv, err := c.buildStressArgv(loadStress(c.stressSettingsPath()).Test)
+		if err != nil {
+			return fail(err.Error())
+		}
+		if err := c.writeStressArgv(argv); err != nil {
+			return fail(err.Error())
+		}
+		return ok(map[string]interface{}{"argv": argv})
+
 	case "fakeap.get":
 		s := loadFakeAP(c.fakeapSettingsPath())
 		// Embed the resolved primary SSID (top-of-pool, else stored, else default)
@@ -302,6 +335,16 @@ func (c *Controller) startMode(name string) error {
 		}
 		if err := c.writeFakeAPNet(); err != nil {
 			return fmt.Errorf("writing fakeap L3 config: %w", err)
+		}
+	}
+	if name == "stress" {
+		// buildStressArgv does the per-test scope enforcement + target files.
+		argv, err := c.buildStressArgv(loadStress(c.stressSettingsPath()).Test)
+		if err != nil {
+			return err
+		}
+		if err := c.writeStressArgv(argv); err != nil {
+			return fmt.Errorf("writing stress argv: %w", err)
 		}
 	}
 	if m.needsRadio {

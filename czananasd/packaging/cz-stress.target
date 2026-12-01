@@ -1,0 +1,7 @@
+[Unit]
+Description=CZAnanas Stress mode (mdk3 RF stress tests, DESIGN §5.7)
+Documentation=file:///usr/share/doc/czananas/DESIGN-czananas.md
+# czananasd starts/stops THIS (polkit-scoped) after enforcing the engagement
+# scope and building the mdk3 argv; the member comes up via Wants / down via PartOf.
+Wants=cz-stress-run.service
+After=network.target

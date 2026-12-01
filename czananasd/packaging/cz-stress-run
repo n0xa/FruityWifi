@@ -1,0 +1,23 @@
+#!/bin/sh
+# cz-stress-run -- exec mdk3 with the argv czananasd generated from the engagement
+# scope (DESIGN §5.7 Stress mode). Reads one token per line and execs directly
+# (no shell eval), so SSID/MAC content in the scope-derived target FILES can never
+# inject a command. czananasd has already enforced WHICH targets are in scope.
+set -u
+
+ARGV=/usr/share/czananas/conf/stress/argv
+[ -r "$ARGV" ] || { echo "cz-stress-run: no argv at $ARGV" >&2; exit 1; }
+
+set --
+while IFS= read -r tok; do set -- "$@" "$tok"; done < "$ARGV"
+
+IFACE="${1:-}"
+[ -n "$IFACE" ] || { echo "cz-stress-run: empty iface in argv" >&2; exit 1; }
+
+# mdk3 needs the attack radio in monitor mode. Best-effort -- the daemon has
+# already freed the radio from the previous mode via the arbiter.
+ip link set "$IFACE" down 2>/dev/null || true
+iw dev "$IFACE" set type monitor 2>/dev/null || true
+ip link set "$IFACE" up 2>/dev/null || true
+
+exec /usr/sbin/mdk3 "$@"

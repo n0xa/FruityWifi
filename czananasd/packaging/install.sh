@@ -29,6 +29,7 @@ usermod -aG czconsole czananas
 # Shared scope/pool conf dir (also written by the PHP gate) + fakeap conf + logs.
 install -d -o czananas -g czananas -m 0755 /usr/share/czananas/conf
 install -d -o czananas -g czananas -m 0755 /usr/share/czananas/conf/fakeap
+install -d -o czananas -g czananas -m 0755 /usr/share/czananas/conf/stress
 install -d -o czananas -g czananas -m 0755 /usr/share/czananas/logs
 
 install -m0755 "$BIN"                     /usr/local/bin/czananasd
@@ -36,6 +37,7 @@ install -m0755 "$HARVEST"                 /usr/local/bin/cz-fakeap-harvest
 install -m0755 "$BEACON"                  /usr/local/bin/cz-fakeap-beacon
 install -m0755 "$PORTAL"                  /usr/local/bin/cz-portal
 install -m0755 "$HERE/cz-fakeap-net"      /usr/local/sbin/cz-fakeap-net
+install -m0755 "$HERE/cz-stress-run"      /usr/local/sbin/cz-stress-run
 install -m0644 "$HERE/czananasd.service"  /etc/systemd/system/czananasd.service
 install -m0644 "$HERE/49-czananasd.rules" /etc/polkit-1/rules.d/49-czananasd.rules
 # FakeAP mode units (started on demand by czananasd via polkit).
@@ -45,6 +47,9 @@ install -m0644 "$HERE/cz-fakeap-harvest.service" /etc/systemd/system/cz-fakeap-h
 install -m0644 "$HERE/cz-fakeap-beacon.service"  /etc/systemd/system/cz-fakeap-beacon.service
 install -m0644 "$HERE/cz-fakeap-dhcp.service"    /etc/systemd/system/cz-fakeap-dhcp.service
 install -m0644 "$HERE/cz-portal.service"         /etc/systemd/system/cz-portal.service
+# Stress mode units (mdk3).
+install -m0644 "$HERE/cz-stress.target"          /etc/systemd/system/cz-stress.target
+install -m0644 "$HERE/cz-stress-run.service"     /etc/systemd/system/cz-stress-run.service
 
 systemctl daemon-reload
 systemctl enable czananasd.service
