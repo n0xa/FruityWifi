@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -18,6 +19,7 @@ import (
 type Config struct {
 	ScopePath   string
 	PoolPath    string
+	FakeAPDir   string // conf/fakeap: generated hostapd-mana.conf, settings.json, scope-mac.list
 	AttackIface string
 }
 
@@ -33,7 +35,7 @@ type mode struct {
 
 var modes = map[string]mode{
 	"scan":   {units: []string{"czananas-kismet.service"}, needsRadio: true, attackKind: "passive", available: true},
-	"fakeap": {units: []string{"cz-fakeap.target"}, needsRadio: true, attackKind: "broadcast", available: false},
+	"fakeap": {units: []string{"cz-fakeap.target"}, needsRadio: true, attackKind: "broadcast", available: true},
 }
 
 // Controller serialises every intent behind one mutex -- mode changes and the
@@ -126,6 +128,70 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		}
 		return ok(poolFile{SSIDs: p})
 
+	case "pool.harvest":
+		// The §5.6 harvest rule: a probed SSID folds into the pool as active --
+		// UNLESS it's scope-blacklisted (skip), and a "removed" entry flips back
+		// to active ("seen again"). Called by cz-fakeap-harvest per observed SSID.
+		if req.SSID == "" {
+			return fail("pool.harvest requires ssid")
+		}
+		if containsStr(loadScope(c.cfg.ScopePath).SSIDs, req.SSID) {
+			return ok(map[string]interface{}{"result": "skipped-blacklist", "changed": false})
+		}
+		p := loadPool(c.cfg.PoolPath)
+		found, changed := false, false
+		for i := range p {
+			if p[i].SSID == req.SSID {
+				found = true
+				if p[i].State == "removed" {
+					p[i].State = "active"
+					changed = true
+				}
+			}
+		}
+		if !found {
+			p = append(p, proto.PoolEntry{SSID: req.SSID, State: "active"})
+			changed = true
+		}
+		if changed {
+			if err := savePool(c.cfg.PoolPath, p); err != nil {
+				return fail(err.Error())
+			}
+		}
+		return ok(map[string]interface{}{"result": "ok", "changed": changed})
+
+	case "fakeap.get":
+		return ok(loadFakeAP(c.fakeapSettingsPath()))
+
+	case "fakeap.genconf":
+		// Regenerate the hostapd-mana config without starting the radio -- for
+		// previewing/validating the generated conf (no RF).
+		if err := c.writeFakeAPConf(); err != nil {
+			return fail(err.Error())
+		}
+		return ok(map[string]string{"dir": c.cfg.FakeAPDir})
+
+	case "fakeap.set":
+		s := loadFakeAP(c.fakeapSettingsPath())
+		if v, present := req.Opts["ssid"]; present && strings.TrimSpace(v) != "" {
+			s.SSID = v
+		}
+		if v, present := req.Opts["channel"]; present {
+			if n, e := strconv.Atoi(v); e == nil && n > 0 && n <= 196 {
+				s.Channel = n
+			}
+		}
+		if v, present := req.Opts["loud"]; present {
+			s.Loud = v == "1" || v == "true"
+		}
+		if v, present := req.Opts["presentation"]; present {
+			s.Presentation = v
+		}
+		if err := saveFakeAP(c.fakeapSettingsPath(), s); err != nil {
+			return fail(err.Error())
+		}
+		return ok(s)
+
 	default:
 		return fail("unknown intent: " + req.Intent)
 	}
@@ -176,6 +242,13 @@ func (c *Controller) startMode(name string) error {
 		s := loadScope(c.cfg.ScopePath)
 		if allowed, why := scopeCanRun(s, m.attackKind); !allowed {
 			return errors.New(why)
+		}
+	}
+	// Regenerate the rogue-AP config from settings + live scope before we commit
+	// the radio (so a config error aborts without stopping the current mode).
+	if name == "fakeap" {
+		if err := c.writeFakeAPConf(); err != nil {
+			return fmt.Errorf("writing fakeap config: %w", err)
 		}
 	}
 	if m.needsRadio {

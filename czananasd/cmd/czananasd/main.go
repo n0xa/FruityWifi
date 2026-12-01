@@ -28,6 +28,7 @@ func main() {
 	sock := flag.String("sock", "/run/czananasd/czananasd.sock", "unix socket path")
 	scopePath := flag.String("scope", "/usr/share/czananas/conf/engagement-scope.json", "engagement scope json (shared with the PHP gate)")
 	poolPath := flag.String("pool", "/usr/share/czananas/conf/pool.json", "fakeap ssid pool json")
+	fakeapDir := flag.String("fakeap", "/usr/share/czananas/conf/fakeap", "fakeap config dir (generated conf + settings)")
 	iface := flag.String("iface", "wlan1", "attack radio interface the arbiter leases")
 	group := flag.String("group", "czconsole", "unix group granted socket access")
 	flag.Parse()
@@ -35,6 +36,7 @@ func main() {
 	ctrl := control.New(control.Config{
 		ScopePath:   *scopePath,
 		PoolPath:    *poolPath,
+		FakeAPDir:   *fakeapDir,
 		AttackIface: *iface,
 	})
 
