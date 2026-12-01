@@ -65,7 +65,7 @@ if($service != "") {
         $mana_conf = dirname($mod_path)."/mana/includes/hostapd-mana.conf";
         $iface = trim(shell_exec("grep -m1 '^interface=' ".escapeshellarg($mana_conf)." 2>/dev/null | cut -d= -f2"));
         if ($iface == "") { $iface = $io_action; }
-        $exec = "$bin_responder -I ".escapeshellarg($iface)." -w -F -P >> $mod_logs 2>&1 &";
+        $exec = "$bin_responder -I ".escapeshellarg($iface)." -w -F >> $mod_logs 2>&1 &";
         exec_fruitywifi($exec);
         
     } else if($action == "stop") {
