@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"czananasd/internal/portal"
 	"czananasd/internal/proto"
 )
 
@@ -159,6 +160,34 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 			}
 		}
 		return ok(map[string]interface{}{"result": "ok", "changed": changed})
+
+	case "portal.get":
+		return ok(portal.Load(c.portalPath()))
+
+	case "portal.set":
+		cfg := portal.Load(c.portalPath())
+		for k, v := range req.Opts {
+			switch k {
+			case "title":
+				cfg.Title = v
+			case "heading":
+				cfg.Heading = v
+			case "message":
+				cfg.Message = v
+			case "bg":
+				cfg.Theme.BG = v
+			case "fg":
+				cfg.Theme.FG = v
+			case "accent":
+				cfg.Theme.Accent = v
+			}
+		}
+		// Save normalizes: blank/invalid fields fall back to the shipped default,
+		// so a bad color or empty title never persists or breaks the page.
+		if err := portal.Save(c.portalPath(), cfg); err != nil {
+			return fail(err.Error())
+		}
+		return ok(portal.Load(c.portalPath()))
 
 	case "fakeap.get":
 		return ok(loadFakeAP(c.fakeapSettingsPath()))

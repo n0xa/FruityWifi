@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"czananasd/internal/portal"
 )
 
 // FakeAPSettings is the operator-tunable rogue-AP config (conf/fakeap/settings.json).
@@ -80,6 +82,10 @@ func saveFakeAP(path string, s FakeAPSettings) error {
 
 func (c *Controller) fakeapSettingsPath() string {
 	return filepath.Join(c.cfg.FakeAPDir, "settings.json")
+}
+
+func (c *Controller) portalPath() string {
+	return filepath.Join(c.cfg.FakeAPDir, "portal.json")
 }
 
 // writeFakeAPConf regenerates the hostapd-mana config from the FakeAP settings +
@@ -182,6 +188,13 @@ log-dhcp
 
 	if err := toggleFlag(filepath.Join(dir, "portal.on"), s.Behavior == "portal", gw+"\n"); err != nil {
 		return err
+	}
+	// Ship the default landing page on first run so it exists to be edited.
+	pj := c.portalPath()
+	if _, err := os.Stat(pj); os.IsNotExist(err) {
+		if err := portal.Save(pj, portal.Default()); err != nil {
+			return err
+		}
 	}
 	// Rotation is gated by its own flag (cz-fakeap-beacon's ConditionPathExists).
 	return toggleFlag(filepath.Join(dir, "rotate.on"), s.RotatePool, "")
