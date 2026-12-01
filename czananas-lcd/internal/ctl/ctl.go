@@ -152,3 +152,24 @@ func (c *Client) PoolSetState(ssid, state string) error {
 func (c *Client) PoolBlacklist(ssid string) error {
 	return c.call(request{Intent: "pool.blacklist", SSID: ssid}, nil)
 }
+
+// FakeAP is the rogue-AP settings (fakeap.get/set).
+type FakeAP struct {
+	SSID         string `json:"ssid"`
+	Channel      int    `json:"channel"`
+	Loud         bool   `json:"loud"`
+	Presentation string `json:"presentation"`
+}
+
+func (c *Client) FakeapGet() (FakeAP, error) {
+	var f FakeAP
+	err := c.call(request{Intent: "fakeap.get"}, &f)
+	return f, err
+}
+
+// FakeapSet overrides only the keys present in opts (ssid/channel/loud/presentation).
+func (c *Client) FakeapSet(opts map[string]string) (FakeAP, error) {
+	var f FakeAP
+	err := c.call(request{Intent: "fakeap.set", Opts: opts}, &f)
+	return f, err
+}

@@ -36,6 +36,7 @@ const (
 	scrAlerts
 	scrScan
 	scrScopeGate
+	scrFakeAP
 )
 
 const maxAlerts = 200
@@ -70,6 +71,15 @@ func main() {
 		switch *screenFlag {
 		case "gate":
 			frame = ui.ScopeGate(t, preview, ui.GateMode, "blacklist", true)
+		case "fakeap":
+			frame = ui.FakeAP(t, preview, ui.FakeAPData{
+				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
+				Pool: []ui.FakePoolRow{
+					{SSID: "attwifi", State: "active"}, {SSID: "xfinitywifi", State: "active"},
+					{SSID: "Starbucks WiFi", State: "removed"}, {SSID: "eduroam", State: "active"},
+					{SSID: "Google Starbucks", State: "active"},
+				}, Sel: 1,
+			}, 0)
 		default:
 			frame = ui.Home(t, *sel, preview)
 		}
@@ -173,6 +183,22 @@ func main() {
 		screen = scrScopeGate
 	}
 
+	// FakeAP tile state (loaded on entry + after each pool/settings change).
+	var faCfg ctl.FakeAP
+	var faPool []ctl.PoolEntry
+	faSel := 0
+	loadFakeap := func() {
+		if s, err := cp.FakeapGet(); err == nil {
+			faCfg = s
+		}
+		if p, err := cp.PoolList(); err == nil {
+			faPool = p
+		}
+		if faSel >= len(faPool) {
+			faSel = 0
+		}
+	}
+
 	draw := func() {
 		b := sysinfo.Battery()
 		up := kismetUp()
@@ -190,6 +216,20 @@ func main() {
 		switch screen {
 		case scrScopeGate:
 			frame = ui.ScopeGate(t, bar, gateSel, gateMode, gateBroadcast)
+		case scrFakeAP:
+			pool := make([]ui.FakePoolRow, len(faPool))
+			for i, e := range faPool {
+				pool[i] = ui.FakePoolRow{SSID: e.SSID, State: e.State}
+			}
+			frame = ui.FakeAP(t, bar, ui.FakeAPData{
+				Running:      cpStatus.Mode == "fakeap",
+				SSID:         faCfg.SSID,
+				Channel:      faCfg.Channel,
+				Loud:         faCfg.Loud,
+				Presentation: faCfg.Presentation,
+				Pool:         pool,
+				Sel:          faSel,
+			}, scroll)
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -321,6 +361,64 @@ func main() {
 				default:
 					continue
 				}
+			case scrFakeAP:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = scrHome
+				case up:
+					if faSel > 0 {
+						faSel--
+					}
+					if faSel < scroll {
+						scroll = faSel
+					}
+				case down:
+					if faSel < len(faPool)-1 {
+						faSel++
+					}
+					if faSel >= scroll+ui.FaRows {
+						scroll = faSel - ui.FaRows + 1
+					}
+				case ev.Code == input.KeyS: // start/stop FakeAP -- commits the radio
+					if cpStatus.Mode == "fakeap" {
+						go cp.ModeStop("fakeap")
+						toast = "STOPPING FAKEAP"
+					} else {
+						go func() {
+							if err := cp.ModeStart("fakeap"); err != nil {
+								uploadResult <- "FAKEAP: " + err.Error()
+							}
+						}()
+						toast = "STARTING FAKEAP"
+					}
+					toastInfo, toastUntil = true, time.Now().Add(6*time.Second)
+				case ev.Code == input.KeyL: // toggle loud (KARMA beacon harvest)
+					loud := "1"
+					if faCfg.Loud {
+						loud = "0"
+					}
+					if s, err := cp.FakeapSet(map[string]string{"loud": loud}); err == nil {
+						faCfg = s
+					}
+					toast = "LOUD " + onOff(faCfg.Loud)
+					toastInfo, toastUntil = true, time.Now().Add(4*time.Second)
+				case ev.Code == input.KeyR && faSel < len(faPool): // temp remove / restore
+					ns := "removed"
+					if faPool[faSel].State == "removed" {
+						ns = "active"
+					}
+					_ = cp.PoolSetState(faPool[faSel].SSID, ns)
+					loadFakeap()
+				case ev.Code == input.KeyB && faSel < len(faPool): // blacklist (pool -> scope)
+					_ = cp.PoolBlacklist(faPool[faSel].SSID)
+					loadFakeap()
+					if faSel >= len(faPool) && faSel > 0 {
+						faSel--
+					}
+					toast, toastInfo, toastUntil = "SSID BLACKLISTED", true, time.Now().Add(4*time.Second)
+				default:
+					continue
+				}
 			case scrScopeGate:
 				switch {
 				case ev.Code == input.KeyEsc:
@@ -375,6 +473,9 @@ func main() {
 							scanView = ui.ScanAPs
 						}
 						screen, scroll = scrScan, 0
+					case 3: // FAKEAP
+						loadFakeap()
+						screen, scroll, faSel = scrFakeAP, 0, 0
 					default:
 						continue // other screens come next
 					}
@@ -457,6 +558,13 @@ func toggleMode(m string) string {
 		return "blacklist"
 	}
 	return "whitelist"
+}
+
+func onOff(b bool) string {
+	if b {
+		return "ON"
+	}
+	return "OFF"
 }
 
 func devRows(m map[string]feed.Device) []ui.DevRow {

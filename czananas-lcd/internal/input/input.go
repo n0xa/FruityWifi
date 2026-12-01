@@ -30,6 +30,8 @@ const (
 	KeyT     = 20
 	KeyU     = 22
 	KeyP     = 25
+	KeyL     = 38
+	KeyB     = 48
 	KeyEnter = 28
 	KeyS     = 31
 	KeyF     = 33 // Up
