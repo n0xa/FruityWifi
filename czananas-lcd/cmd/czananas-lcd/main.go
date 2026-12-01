@@ -90,6 +90,12 @@ func main() {
 				Sel: ui.SetChannel, ThemeName: t.Name, SSID: "Free WiFi", Channel: 6, Loud: true,
 				ScopeMode: "blacklist", CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
 			})
+		case "entry":
+			frame = ui.FakeAP(t, preview, ui.FakeAPData{
+				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
+				Pool: []ui.FakePoolRow{{SSID: "attwifi", State: "active"}}, Sel: 0,
+			}, 0)
+			ui.TextEntry(frame, t, "Add pool SSID", "MyHomeNet_5G")
 		default:
 			frame = ui.Home(t, *sel, preview)
 		}
@@ -210,6 +216,15 @@ func main() {
 	}
 	setSel := 0 // Settings screen row
 
+	// Modal text entry (free-text fields: SSID, pool-add, ...). When editing, all
+	// keys feed the buffer and the editor overlays the current screen.
+	editing := false
+	var editPrompt, editBuf string
+	var editCommit func(string)
+	startEdit := func(prompt, seed string, commit func(string)) {
+		editing, editPrompt, editBuf, editCommit = true, prompt, seed, commit
+	}
+
 	draw := func() {
 		b := sysinfo.Battery()
 		up := kismetUp()
@@ -258,13 +273,13 @@ func main() {
 		case scrScan:
 			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
 			sd := ui.ScanData{
-				APs:       apRows(devices),
-				Devices:   devRows(devices),
-				Rate:      pkt.Rate,
-				DevCount:  pkt.Devices,
-				Channels:  chanRows(pkt.Channels),
-				History:   rateHist,
-				KismetUp:  kismetUp(),
+				APs:        apRows(devices),
+				Devices:    devRows(devices),
+				Rate:       pkt.Rate,
+				DevCount:   pkt.Devices,
+				Channels:   chanRows(pkt.Channels),
+				History:    rateHist,
+				KismetUp:   kismetUp(),
 				GpsUp:      gps.GpsdUp,
 				GpsDevice:  gps.Device,
 				GpsSilent:  gps.Silent,
@@ -292,6 +307,9 @@ func main() {
 			} else {
 				ui.DrawToast(frame, t, toast)
 			}
+		}
+		if editing {
+			ui.TextEntry(frame, t, editPrompt, editBuf)
 		}
 		panel.Blit(frame)
 	}
@@ -329,6 +347,27 @@ func main() {
 			down := ev.Code == input.KeyX || ev.Code == input.KeyDown
 			left := ev.Code == input.KeyZ || ev.Code == input.KeyLeft
 			right := ev.Code == input.KeyC || ev.Code == input.KeyRight
+			if editing {
+				switch {
+				case ev.Code == input.KeyEsc:
+					editing = false
+				case ev.Code == input.KeyEnter:
+					editing = false
+					if editCommit != nil {
+						editCommit(strings.TrimSpace(editBuf))
+					}
+				case ev.Code == input.KeyBksp:
+					if len(editBuf) > 0 {
+						editBuf = editBuf[:len(editBuf)-1]
+					}
+				default:
+					if r := input.Rune(ev.Code, ev.Shift); r != 0 && len(editBuf) < 32 {
+						editBuf += string(r)
+					}
+				}
+				draw()
+				continue
+			}
 			switch screen {
 			case scrAlerts:
 				switch {
@@ -439,6 +478,13 @@ func main() {
 						faSel--
 					}
 					toast, toastInfo, toastUntil = "SSID BLACKLISTED", true, time.Now().Add(4*time.Second)
+				case ev.Code == input.KeyA: // add a new SSID to the pool (free text)
+					startEdit("Add pool SSID", "", func(s string) {
+						if s != "" {
+							_ = cp.PoolAdd(s)
+							loadFakeap()
+						}
+					})
 				default:
 					continue
 				}
@@ -485,6 +531,15 @@ func main() {
 						if s, err := cp.FakeapSet(map[string]string{"loud": boolStr(!faCfg.Loud)}); err == nil {
 							faCfg = s
 						}
+					case ui.SetSSID:
+						startEdit("AP SSID", faCfg.SSID, func(s string) {
+							if s == "" {
+								return
+							}
+							if c, err := cp.FakeapSet(map[string]string{"ssid": s}); err == nil {
+								faCfg = c
+							}
+						})
 					case ui.SetScope:
 						if sc, err := cp.ScopeGet(); err == nil {
 							gateMode = sc.Mode
