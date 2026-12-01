@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"czananas-lcd/internal/ctl"
 	"czananas-lcd/internal/fb"
 	"czananas-lcd/internal/feed"
 	"czananas-lcd/internal/input"
@@ -34,6 +35,7 @@ const (
 	scrHome = iota
 	scrAlerts
 	scrScan
+	scrScopeGate
 )
 
 const maxAlerts = 200
@@ -44,7 +46,8 @@ var themeOrder = []string{"synthwave", "terminal", "nightcity", "holo"}
 func main() {
 	theme := flag.String("theme", "synthwave", "skin: synthwave|terminal|nightcity|holo")
 	sel := flag.Int("sel", 0, "selected tile 0..4 (Alerts,Scripts,Network,Wireless,Settings)")
-	pngOut := flag.String("png", "", "render one home frame to this PNG and exit")
+	pngOut := flag.String("png", "", "render one frame to this PNG and exit (see -screen)")
+	screenFlag := flag.String("screen", "home", "which screen to render with -png: home|gate")
 	iconOut := flag.String("icon", "", "render the launcher icon to this PNG and exit")
 	keylog := flag.Bool("keylog", false, "log every keycode to stderr")
 	flag.Parse()
@@ -63,11 +66,18 @@ func main() {
 
 	if *pngOut != "" {
 		preview := ui.Bar{Clock: "11:28", Batt: 82, BattOK: true}
-		if err := writePNG(*pngOut, ui.Home(t, *sel, preview)); err != nil {
+		var frame *image.RGBA
+		switch *screenFlag {
+		case "gate":
+			frame = ui.ScopeGate(t, preview, ui.GateMode, "blacklist", true)
+		default:
+			frame = ui.Home(t, *sel, preview)
+		}
+		if err := writePNG(*pngOut, frame); err != nil {
 			fmt.Fprintln(os.Stderr, "png:", err)
 			os.Exit(1)
 		}
-		fmt.Printf("wrote %s (%s, sel=%d)\n", *pngOut, t.Name, *sel)
+		fmt.Printf("wrote %s (%s, screen=%s)\n", *pngOut, t.Name, *screenFlag)
 		return
 	}
 
@@ -137,6 +147,32 @@ func main() {
 	var toastInfo bool
 	var toastUntil time.Time
 
+	// Control plane (§5.7): the LCD drives modes/scope through czananasd, never
+	// exec itself. Poll status for the scope gate + radio/mode state.
+	cp := ctl.New()
+	var cpStatus ctl.Status
+	var cpOK bool
+	refreshStatus := func() {
+		if s, err := cp.Status(); err == nil {
+			cpStatus, cpOK = s, true
+		} else {
+			cpOK = false
+		}
+	}
+	refreshStatus()
+
+	// Scope gate: fail-closed until a policy is set here (§5.2). Seed the editor
+	// from whatever scope exists, then force the gate when unconfigured.
+	gateSel := ui.GateMode
+	gateMode := "blacklist"
+	if cpStatus.Scope.Mode == "whitelist" {
+		gateMode = "whitelist"
+	}
+	gateBroadcast := cpStatus.Scope.AllowBroadcast
+	if cpOK && !cpStatus.Scope.Configured {
+		screen = scrScopeGate
+	}
+
 	draw := func() {
 		b := sysinfo.Battery()
 		up := kismetUp()
@@ -152,6 +188,8 @@ func main() {
 		t := ui.Themes[themeOrder[ti]]
 		var frame *image.RGBA
 		switch screen {
+		case scrScopeGate:
+			frame = ui.ScopeGate(t, bar, gateSel, gateMode, gateBroadcast)
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -252,12 +290,12 @@ func main() {
 					scanView, scroll = (scanView+ui.ScanViews-1)%ui.ScanViews, 0
 				case right:
 					scanView, scroll = (scanView+1)%ui.ScanViews, 0
-				case ev.Code == input.KeyS: // start/stop the scan capture
+				case ev.Code == input.KeyS: // start/stop the scan capture (via czananasd)
 					if kismetUp() {
-						setKismet(false)
+						go cp.ModeStop("scan")
 						toast = "STOPPING SCAN"
 					} else {
-						setKismet(true)
+						go cp.ModeStart("scan")
 						toast = "STARTING SCAN"
 					}
 					toastInfo, toastUntil = true, time.Now().Add(6*time.Second)
@@ -280,6 +318,41 @@ func main() {
 				case ev.Code == input.KeyR && scanView == ui.ScanWigle:
 					refreshWigle()
 					toast, toastInfo, toastUntil = "REFRESHING...", true, time.Now().Add(5*time.Second)
+				default:
+					continue
+				}
+			case scrScopeGate:
+				switch {
+				case ev.Code == input.KeyEsc:
+					return // can't bypass to the menu; Esc just exits to launcher
+				case up:
+					gateSel = (gateSel + ui.GateRows - 1) % ui.GateRows
+				case down:
+					gateSel = (gateSel + 1) % ui.GateRows
+				case left, right:
+					switch gateSel {
+					case ui.GateMode:
+						gateMode = toggleMode(gateMode)
+					case ui.GateBroadcast:
+						gateBroadcast = !gateBroadcast
+					}
+				case ev.Code == input.KeyEnter:
+					switch gateSel {
+					case ui.GateMode:
+						gateMode = toggleMode(gateMode)
+					case ui.GateBroadcast:
+						gateBroadcast = !gateBroadcast
+					case ui.GateConfirm:
+						err := cp.ScopeSet(ctl.Scope{Mode: gateMode, Clients: []string{}, SSIDs: []string{}, AllowBroadcast: gateBroadcast})
+						if err != nil {
+							toast, toastInfo = "SCOPE SET FAILED", false
+						} else {
+							refreshStatus()
+							screen, scroll = scrHome, 0
+							toast, toastInfo = "SCOPE SAVED", true
+						}
+						toastUntil = time.Now().Add(5 * time.Second)
+					}
 				default:
 					continue
 				}
@@ -313,6 +386,11 @@ func main() {
 			}
 			draw()
 		case <-poll.C:
+			refreshStatus()
+			// Fail-closed: if the scope is ever unconfigured, force the gate.
+			if cpOK && !cpStatus.Scope.Configured && screen != scrScopeGate {
+				screen, gateSel = scrScopeGate, ui.GateMode
+			}
 			if na := ingest(tailer.Poll()); na != "" {
 				switch screen {
 				case scrAlerts:
@@ -373,17 +451,12 @@ func apRows(m map[string]feed.Device) []ui.APRow {
 	return rows
 }
 
-// setKismet starts or stops the recon capture service. The LCD is unprivileged;
-// a scoped polkit rule (49-czananas-kismet.rules) lets the czconsole operator
-// manage just this one unit without a password. Fire-and-forget.
-func setKismet(start bool) {
-	action := "stop"
-	if start {
-		action = "start"
+// toggleMode flips the scope-gate policy between the two valid values.
+func toggleMode(m string) string {
+	if m == "whitelist" {
+		return "blacklist"
 	}
-	go func() {
-		_ = exec.Command("systemctl", action, "czananas-kismet.service").Run()
-	}()
+	return "whitelist"
 }
 
 func devRows(m map[string]feed.Device) []ui.DevRow {
