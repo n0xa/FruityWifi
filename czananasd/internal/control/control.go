@@ -169,6 +169,9 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		if err := c.writeFakeAPConf(); err != nil {
 			return fail(err.Error())
 		}
+		if err := c.writeFakeAPNet(); err != nil {
+			return fail(err.Error())
+		}
 		return ok(map[string]string{"dir": c.cfg.FakeAPDir})
 
 	case "fakeap.set":
@@ -186,6 +189,15 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		}
 		if v, present := req.Opts["presentation"]; present {
 			s.Presentation = v
+		}
+		if v, present := req.Opts["behavior"]; present && (v == "portal" || v == "gateway") {
+			s.Behavior = v
+		}
+		if v, present := req.Opts["gateway_ip"]; present && strings.TrimSpace(v) != "" {
+			s.GatewayIP = v
+		}
+		if v, present := req.Opts["uplink"]; present && strings.TrimSpace(v) != "" {
+			s.Uplink = v
 		}
 		if err := saveFakeAP(c.fakeapSettingsPath(), s); err != nil {
 			return fail(err.Error())
@@ -249,6 +261,9 @@ func (c *Controller) startMode(name string) error {
 	if name == "fakeap" {
 		if err := c.writeFakeAPConf(); err != nil {
 			return fmt.Errorf("writing fakeap config: %w", err)
+		}
+		if err := c.writeFakeAPNet(); err != nil {
+			return fmt.Errorf("writing fakeap L3 config: %w", err)
 		}
 	}
 	if m.needsRadio {

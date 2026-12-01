@@ -1,0 +1,16 @@
+[Unit]
+Description=CZAnanas FakeAP L3 (iface IP + DHCP/DNS, DESIGN §5.7 behavior axis)
+PartOf=cz-fakeap.target
+After=cz-fakeap-ap.service
+Requires=cz-fakeap-ap.service
+
+[Service]
+Type=simple
+# Needs CAP_NET_ADMIN (ip/iptables/sysctl) + to bind :53/:67 -- root for now, the
+# same §5.4 cap-scoping refinement owed as the radio unit. czananasd regenerates
+# net.env + dnsmasq.conf (bound to the attack iface only) before the mode starts.
+ExecStartPre=/usr/local/sbin/cz-fakeap-net up
+ExecStart=/usr/sbin/dnsmasq -k -C /usr/share/czananas/conf/fakeap/dnsmasq.conf
+ExecStopPost=/usr/local/sbin/cz-fakeap-net down
+Restart=on-failure
+RestartSec=2

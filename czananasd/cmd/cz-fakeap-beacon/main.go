@@ -52,6 +52,12 @@ func main() {
 	defer t.Stop()
 	i := 0
 	for range t.C {
+		// Freeze rotation while any station is associated: a client joins the SSID
+		// that was beaconing when it associated, and moving the beacon out from
+		// under it breaks DHCP/portal. Rotate only to *attract*, hold to *keep*.
+		if stationsAssociated(*ctrlDir, iface) {
+			continue
+		}
 		// Rotation set = primary + active pool, deduped, refreshed each tick so
 		// pool edits take effect without a restart.
 		rot := dedupe(append([]string{primary}, activePool(*sock)...))
@@ -74,6 +80,18 @@ func changeSSID(ctrlDir, iface, ssid string) error {
 		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// stationsAssociated reports whether hostapd has any associated station. It uses
+// `all_sta`, which prints a stanza per station (empty when none).
+func stationsAssociated(ctrlDir, iface string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "hostapd_cli", "-p", ctrlDir, "-i", iface, "all_sta").Output()
+	if err != nil {
+		return false // can't tell -> don't wedge rotation
+	}
+	return strings.Contains(string(out), ":") // a MAC line means a station
 }
 
 func activePool(sock string) []string {

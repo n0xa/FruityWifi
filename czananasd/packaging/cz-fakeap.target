@@ -3,6 +3,7 @@ Description=CZAnanas FakeAP mode (rogue AP + SSID harvest, DESIGN §5.6/§5.7)
 Documentation=file:///usr/share/doc/czananas/DESIGN-czananas.md
 # A mode is a target that composes privsep units. czananasd starts/stops THIS
 # (polkit-scoped); the members come up via Wants and stop via their PartOf.
-# Captive-portal behavior (dnsmasq + cz-portal + responder) joins here later.
-Wants=cz-fakeap-ap.service cz-fakeap-harvest.service cz-fakeap-beacon.service
+# L3 (cz-fakeap-dhcp) brings up DHCP/DNS; cz-portal self-skips unless the
+# behavior is "portal" (ConditionPathExists). Responder joins here later.
+Wants=cz-fakeap-ap.service cz-fakeap-harvest.service cz-fakeap-beacon.service cz-fakeap-dhcp.service cz-portal.service
 After=network.target
