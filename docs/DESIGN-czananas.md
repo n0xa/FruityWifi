@@ -240,6 +240,8 @@ Migration: as each module moves to a scoped unit + polkit rule, drop its
 `exec_fruitywifi` path; once they are all moved, remove the `AF_PACKET` drop-in
 and shrink the sudoers grant. CZAnanas cannot hard-depend on conzeil's own units
 (conzeil is the author's personal build), but it adopts the same **pattern**.
+§5.7 names the orchestrator that invokes these units and centralizes the
+scope/arbiter logic — the `czananasd` daemon — so no client ever holds the caps.
 
 ### 5.5 On-screen app (`czananas-lcd`) — a thin display client, not a rewrite
 
@@ -407,7 +409,10 @@ is CZAnanas's PineAP equivalent, built on **`hostapd-mana`** — modern KARMA: i
 answers directed probe requests / associations on our BSSID, and in **loud** mode
 beacons and live-harvests the SSIDs it hears. In the HSTS era KARMA buys less
 than it used to, but respond-to-all + SSID-pool cloning is the heart of PineAP
-and the FakeAP's baseline parity.
+and the FakeAP's baseline parity. FakeAP is the **first operating mode** realized
+on the §5.7 `czananasd` control plane; its presentation axis (Open / WPA-Ent) and
+behavior axis (Gateway / Captive Portal), plus the radio handoff below, are
+expanded there as a `cz-fakeap.target` unit set.
 
 **Two lists, kept apart** (as the Pineapple keeps pool ≠ blacklist):
 - **SSID pool** (`conf/pool.json`) — the SSIDs we *advertise / clone*. Pre-seeded
@@ -446,6 +451,102 @@ technique, so it requires `allow_broadcast` and is refused under a whitelist
 exclusion within that. (`hostapd-mana`'s `MANA_ACLMODE` could later offer a
 narrower "answer only in-scope clients" mode, but the baseline is PineAP-style
 respond-to-all behind `allow_broadcast`.)
+
+### 5.7 Control plane — operating modes & the `czananasd` daemon
+
+**The reframe: modes, not modules.** The vendored suite is a flat list of ~43
+tools, each enabled by hand and each shelling out as root (§5.4). That
+pick-and-choose model is the anachronism CZAnanas is migrating off. What the box
+actually *does* is a small set of **operating modes** — mutually-exclusive
+dispositions of the attack radio(s), each *composed* from privsep services — and
+the LCD menu already is that list. Modes, not modules, are the unit of design
+from here on.
+
+**The keystone: one privileged daemon; every UI is a thin client.** §5.4 said
+"per-tool scoped units invoked via polkit"; **`czananasd`** is what invokes them.
+A single long-running **Go daemon**, running as a dedicated unprivileged user,
+owns a **Unix-domain socket** (group- or polkit-gated) and is the *only* thing
+that starts, stops, or reconfigures a mode. It is where the three things that
+must not be duplicated live:
+- **Policy** — it consults the §5.2 engagement scope before granting any mode,
+  fail-closed, in one place (the logic moves out of PHP includes into the daemon).
+- **The radio lease** — the arbiter (below).
+- **State** — which mode is active, what holds which radio, what the pool/lists say.
+
+The LCD and the future web UI are **clients of this socket**: they render state
+and send intents (`start fakeap`, `blacklist SSID x`); they never exec a tool,
+hold a capability, or touch sudo. This *is* issue #2's end state — the
+network-facing web worker stops being root because it stops being the thing that
+runs anything.
+
+**Modes = systemd targets.** A mode is a `*.target` that pulls in the units it
+needs; `czananasd` just starts/stops the target (via the scoped-polkit pattern
+`czananas-kismet` already proves, §5.5). Each unit keeps §5.4's posture —
+dedicated user, tight `CapabilityBoundingSet`, config in the unit not a shell
+string — and systemd gives ordering, restart policy, and per-unit `MemoryMax` for
+free (it matters on a 414 MB box). Example: `cz-fakeap.target` →
+`hostapd-mana@wlan1` + `dnsmasq@wlan1` + `cz-portal` + `responder@wlan1`.
+
+**The mode catalog** (the LCD icons):
+
+| Mode | Radio | Composed of | Notes |
+|---|---|---|---|
+| **Scan** | 1 attack | kismet (+ WIDS detectors) | §5.5; the passive substrate |
+| **FakeAP** | 1 attack | hostapd-mana × presentation × behavior | §5.6; first mode built on czananasd |
+| **Stress** | 1 attack | mdk3 (beacon/deauth) · wifite3 | broadcast-gated (§5.2) |
+| **Survey** | — (reads Scan) | analysis over kismetdb + gps | white-hat; whitelist-driven |
+| **WIDS** | — (reads Scan) | kismet alerts → `czananas-rules` → response | candidate 6th icon; reactive |
+| **Scripts** | — | event-bus triggers + manual fires | cross-cutting automation |
+
+**Survey and WIDS are analysis layers over Scan, not new radio modes.** The
+simplifying insight: they consume the same Kismet/event-bus data Scan already
+produces, so they never contend for the radio.
+- **Survey** (passive, whitelist-scoped): a **GPS site survey + heatmap** over
+  whitelisted BSSIDs (position + signal from the `.kismet`/gps feed); an **indoor
+  survey** with no GPS (logistics open — manual waypoint drop or dead-reckoning,
+  TBD); **interference analysis** (channel histogram of whitelisted APs weighted
+  against unlisted neighbours) and **rogue-AP detection** (a whitelisted SSID
+  appearing on an *unknown BSSID*); **crypto-posture audit** (RSN/WPA version +
+  cipher per whitelisted AP). All reporting over data already captured — the
+  white-hat / network-engineering face of the same recon.
+- **WIDS**: detection is ~80% built — Kismet's own alerts flow through
+  `czananas-rules` (§5.3) today. WIDS as its own mode adds the **reactive** half:
+  a rule fires a response Script on a detected attack.
+
+**Scripts** are the automation seam: **triggered** (an association event → nmap
+the new host), **manual** (operator fires DNS poison / ARP inject from a menu),
+and **reactive** (WIDS detection → response). They subscribe to the §5.3 feed and
+act through `czananasd`, so a script never holds privilege either.
+
+**FakeAP's two axes** (expanding §5.6) become unit-set choices under
+`cz-fakeap.target`:
+- **Presentation** — *Open* (baseline) or **WPA-Enterprise** (hostapd-mana's EAP
+  credential harvest — GTC/MSCHAPv2 — the Pager's enterprise-impersonation
+  parity). A PSK variant is trivial once the config is templated.
+- **Behavior** — *Gateway* (NAT out the mgmt/tether iface — phone hotspot or
+  USB-ethernet — to monitor a client's real traffic) or *Captive Portal*
+  (`dnsmasq` DHCP + wildcard DNS → the AP IP, a Go `cz-portal` serving fake
+  HTTP/TLS, Responder dialed in). Same hostapd engine; the behavior switch selects
+  which services the target pulls in and the routing posture.
+
+The Responder work earlier this session informs `cz-portal` / `responder@wlan1`
+(binding the rogue-AP interface, and the read-only-`/usr` write quirk a real unit
+sidesteps by owning a `StateDirectory`) — but it is built as a **mode service**,
+not resurrected as a PHP module.
+
+**Assets through the daemon.** The SSID pool (`pool.json`, §5.6), the scope
+white/blacklists (§5.2), and per-mode config files are files `czananasd` owns;
+clients read and edit them *through* it. "Browser-based management of
+pools/lists/configs" is then just the new web UI POSTing intents to the same
+socket the LCD uses — no root, no `exec_fruitywifi`.
+
+**Sequencing the pivot.** LCD-first *is* building this service layer: every LCD
+mode screen defines a slice of the `czananasd` API, so the daemon grows behind the
+screen the operator already uses. The legacy PHP UI goes to **frozen maintenance**
+(it still works, still scope-gated); the **new web UI is built last**, from the
+ground up, as another thin client of the finished socket — which is why it comes
+nearly free. The ~43 hand-enabled modules are not ported one-by-one: the handful
+worth keeping reappear as mode services, the rest retire.
 
 ## 6. Safety & authorized-use stance
 
@@ -492,6 +593,17 @@ encodes that stance rather than relying on operator discipline:
    `www/api/screen.php` read endpoint; first increment can be alerts-only
    (tail + render) before wiring control.
 
+**Direction update (§5.7).** Items 1–4 landed; 5/6 fold into FakeAP's pool + the
+scope object. The plan has since consolidated: rather than port the ~43 modules
+one-by-one, CZAnanas builds the **`czananasd` control plane** (§5.7) and expresses
+features as **operating modes** (Scan / FakeAP / Stress / Survey / WIDS /
+Scripts). Revised spine: **(a)** `czananasd` daemon + socket + the scope/radio
+arbiter; **(b)** FakeAP as the first mode (presentation × behavior targets); then
+Stress, Survey, WIDS as modes/analysis layers. **LCD-first** grows the daemon API
+screen by screen; the **PHP UI freezes** at maintenance; the **new web UI is built
+last** as another thin socket client. The §5.4 privilege migration is no longer a
+late step — it *is* the control plane.
+
 Explicitly **not** rebuilt: handshake/PMKID/crack (owned by `wifite3`). A CZAnanas
 wifite3 web plugin is optional and comes **after** radio roles.
 
@@ -518,3 +630,17 @@ wifite3 web plugin is optional and comes **after** radio roles.
   kismet) — one source of truth, or per-tool?
 - Does the Pager's 8th-gen PineAP add anything beyond the Mark VII pillars above
   worth a doc-by-doc checklist?
+- **`czananasd` socket protocol (§5.7):** line-delimited JSON over the Unix
+  socket, or something framed? Request/response + an async event stream, or do
+  clients keep tailing `/run/czananas/events.jsonl` for state and use the socket
+  only for intents? Auth = socket group (`czconsole`) vs per-client token.
+- **Which legacy modules survive as mode services** vs retire outright — the keep
+  list (hostapd-mana, dnsmasq, responder, kismet, mdk3, bettercap?, wifite3) and
+  what the `.target`/unit set is for each mode.
+- **WIDS as the 6th LCD icon** vs a tab under Scan — does reactive response
+  (detect → fire Script) justify its own mode, and what detectors beyond Kismet's?
+- **Indoor (non-GPS) survey logistics (§5.7):** manual waypoint drops, a floor-plan
+  overlay, or IMU/step dead-reckoning — needs a hardware + UX discussion.
+- **Mode preemption UX:** when FakeAP preempts Scan for the radio, how is that
+  surfaced/confirmed on the LCD, and does `czananasd` auto-restore Scan on FakeAP
+  stop?
