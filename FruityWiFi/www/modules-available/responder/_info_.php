@@ -7,12 +7,12 @@ $mod_logs_history="$mod_path/includes/logs/";
 $mod_logs_panel="enabled";
 $mod_panel="show";
 $mod_type="service";
-$mod_isup="ps auxww | grep Responder.py | grep -v -e 'grep'";
+$mod_isup="pgrep -f '[/]usr/sbin/responder'";
 $mod_alias="Responder";
 
 # EXEC
 $bin_sudo = "/usr/bin/sudo";
-$bin_responder = "includes/Responder-master/Responder.py";
+$bin_responder = "/usr/sbin/responder";
 $bin_sh = "/bin/sh";
 $bin_echo = "/bin/echo";
 $bin_grep = "/usr/bin/ngrep";

@@ -51,18 +51,6 @@ if($service != "") {
             exec_fruitywifi($exec);
         }
     
-        // ADD selected options
-        $tmp = array_keys($mode_ngrep);
-        for ($i=0; $i< count($tmp); $i++) {
-             if ($mode_ngrep[$tmp[$i]][0] == "1") {
-                $options .= " -" . $tmp[$i] . " " . $mode_ngrep[$tmp[$i]][2];
-            }
-        }
-            
-        $filename = "$mod_path/includes/templates/".$ss_mode;
-        $data = open_file($filename);
-        
-        
         // CHECK ROUTE
         $exec = "$bin_route|grep default";
         $ifRouteOn = exec($exec);
@@ -70,13 +58,19 @@ if($service != "") {
             $exec = "$bin_route add default gw $io_in_ip";
             exec_fruitywifi($exec);
         }
-        
-        $exec = "cd Responder-master; ./Responder.py -w -r -f -P -I $io_action > /dev/null 2 &";
+
+        // Run the packaged Responder on the rogue-AP interface -- mana's hostapd
+        // interface, read from its config -- NOT the stale global $io_action
+        // (which defaults to the mgmt radio). Falls back to $io_action.
+        $mana_conf = dirname($mod_path)."/mana/includes/hostapd-mana.conf";
+        $iface = trim(shell_exec("grep -m1 '^interface=' ".escapeshellarg($mana_conf)." 2>/dev/null | cut -d= -f2"));
+        if ($iface == "") { $iface = $io_action; }
+        $exec = "$bin_responder -I ".escapeshellarg($iface)." -w -r -f -P >> $mod_logs 2>&1 &";
         exec_fruitywifi($exec);
         
     } else if($action == "stop") {
         // STOP MODULE
-        $exec = "pgrep -f Responder.py | xargs kill -9";
+        $exec = "pkill -f '[/]usr/sbin/responder'";
         exec_fruitywifi($exec);
         
         // COPY LOG
