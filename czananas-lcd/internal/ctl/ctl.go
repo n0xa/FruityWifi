@@ -15,12 +15,17 @@ import (
 // DefaultSock is where czananasd.service listens (RuntimeDirectory=czananasd).
 const DefaultSock = "/run/czananasd/czananasd.sock"
 
-// Scope mirrors the daemon's full scope object (scope.get/set).
+// Scope mirrors the daemon's full scope object (scope.get/set). Four explicit
+// lists; Clients/SSIDs are daemon-derived compat fields (read-only here).
 type Scope struct {
 	Mode           string   `json:"mode"` // "" | whitelist | blacklist
+	AllowBroadcast bool     `json:"allow_broadcast"`
+	WhitelistMACs  []string `json:"whitelist_macs"`
+	BlacklistMACs  []string `json:"blacklist_macs"`
+	WhitelistSSIDs []string `json:"whitelist_ssids"`
+	BlacklistSSIDs []string `json:"blacklist_ssids"`
 	Clients        []string `json:"clients"`
 	SSIDs          []string `json:"ssids"`
-	AllowBroadcast bool     `json:"allow_broadcast"`
 }
 
 // ScopeSummary is the counts-only view inside Status.

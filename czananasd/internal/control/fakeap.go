@@ -99,12 +99,12 @@ func (c *Controller) writeFakeAPConf() error {
 	}
 	s := loadFakeAP(c.fakeapSettingsPath())
 
-	// Scope -> hostapd ACL. FakeAP loud is a broadcast technique (gated upstream
-	// by scope_can_run); the client MACs become the deny list so scoped-protected
-	// stations are never answered even while we respond-to-all otherwise.
+	// Scope -> hostapd deny list. The rogue AP must never answer a blacklisted
+	// (protected) station, whatever the mode; FakeAP loud is separately gated as a
+	// broadcast technique by scope_can_run.
 	scope := loadScope(c.cfg.ScopePath)
 	macFile := filepath.Join(dir, "scope-mac.list")
-	if err := os.WriteFile(macFile, []byte(strings.Join(scope.Clients, "\n")+"\n"), 0644); err != nil {
+	if err := os.WriteFile(macFile, []byte(strings.Join(scope.BlacklistMACs, "\n")+"\n"), 0644); err != nil {
 		return err
 	}
 

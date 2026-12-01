@@ -11,7 +11,10 @@ const (
 	SetChannel
 	SetLoud
 	SetScope
+	SetWhitelistSSID
 	SetBlacklistSSID
+	SetWhitelistMAC
+	SetBlacklistMAC
 	SetRows
 )
 
@@ -28,7 +31,10 @@ type SettingsData struct {
 	Loud            bool
 	ScopeMode       string // whitelist | blacklist | "" (unset)
 	SSIDFromPool    bool   // primary SSID is pool-derived -> AP SSID row read-only
-	BlacklistCount  int    // scope SSID-blacklist size
+	WLSSIDs         int    // scope list sizes
+	BLSSIDs         int
+	WLMACs          int
+	BLMACs          int
 	CtlOK           bool
 	WigleConfigured bool
 	AttackIface     string
@@ -58,7 +64,10 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 		{"AP channel", "< " + itoa(d.Channel) + " >"},
 		{"AP loud (KARMA)", "< " + onOffU(d.Loud) + " >"},
 		{"Engagement scope", scopeLabel(d.ScopeMode) + "  >"},
-		{"Blacklist SSIDs", itoa(d.BlacklistCount) + " entries  >"},
+		{"Whitelist SSIDs", itoa(d.WLSSIDs) + "  >"},
+		{"Blacklist SSIDs", itoa(d.BLSSIDs) + "  >"},
+		{"Whitelist MACs", itoa(d.WLMACs) + "  >"},
+		{"Blacklist MACs", itoa(d.BLMACs) + "  >"},
 	}
 
 	y0 := barH + 26

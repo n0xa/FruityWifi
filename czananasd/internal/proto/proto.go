@@ -22,13 +22,25 @@ type Response struct {
 	Data interface{} `json:"data,omitempty"`
 }
 
-// Scope mirrors engagement_scope.php's on-disk object EXACTLY, so the daemon and
-// the legacy PHP gate share one source of truth during the transition.
+// Scope is the engagement policy. It carries FOUR explicit lists (whitelist +
+// blacklist, for MACs and SSIDs) so both postures persist independently and the
+// operator can prepare one while the other is active. `mode` still selects which
+// posture is in force (DESIGN §5.2 + the 2026-12-01 four-list decision).
+//
+// Clients/SSIDs are kept as COMPAT fields: the daemon derives them from the
+// active mode's lists on save, so engagement_scope.php (which reads clients/ssids
+// through mode) keeps working untouched. The four lists are the source of truth.
 type Scope struct {
 	Mode           string   `json:"mode"` // "" (fail-closed) | whitelist | blacklist
-	Clients        []string `json:"clients"`
-	SSIDs          []string `json:"ssids"`
 	AllowBroadcast bool     `json:"allow_broadcast"`
+	WhitelistMACs  []string `json:"whitelist_macs"`
+	BlacklistMACs  []string `json:"blacklist_macs"`
+	WhitelistSSIDs []string `json:"whitelist_ssids"`
+	BlacklistSSIDs []string `json:"blacklist_ssids"`
+
+	// Compat (derived on save from the active mode's lists; read by PHP).
+	Clients []string `json:"clients"`
+	SSIDs   []string `json:"ssids"`
 }
 
 // Status is the "status" intent payload: a snapshot the UI renders at a glance.

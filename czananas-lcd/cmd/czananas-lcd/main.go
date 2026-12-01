@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -89,8 +90,8 @@ func main() {
 			}, 0)
 		case "settings":
 			frame = ui.Settings(t, preview, ui.SettingsData{
-				Sel: ui.SetBlacklistSSID, Scroll: 1, SSIDFromPool: true, ThemeName: t.Name, SSID: "attwifi", Channel: 6, Loud: true,
-				ScopeMode: "blacklist", BlacklistCount: 2, CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
+				Sel: ui.SetWhitelistMAC, Scroll: 4, SSIDFromPool: true, ThemeName: t.Name, SSID: "attwifi", Channel: 6, Loud: true,
+				ScopeMode: "blacklist", WLSSIDs: 1, BLSSIDs: 2, WLMACs: 0, BLMACs: 3, CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
 			})
 		case "listedit":
 			frame = ui.ListEdit(t, preview, ui.ListEditData{
@@ -201,6 +202,15 @@ func main() {
 	}
 	refreshStatus()
 
+	// Full scope (four lists) cached for the Settings row counts + the editors.
+	var scopeCache ctl.Scope
+	loadScopeCache := func() {
+		if s, err := cp.ScopeGet(); err == nil {
+			scopeCache = s
+		}
+	}
+	loadScopeCache()
+
 	// Scope gate: fail-closed until a policy is set here (§5.2). Seed the editor
 	// from whatever scope exists, then force the gate when unconfigured.
 	gateSel := ui.GateMode
@@ -257,6 +267,28 @@ func main() {
 		leScroll, leAddPrompt, leNorm, leSave = 0, addPrompt, norm, save
 		screen = scrListEdit
 	}
+	// openScopeList opens the generic editor on one of the scope's four lists,
+	// reading + writing the whole scope so the other three lists are preserved.
+	openScopeList := func(title, addPrompt, empty string, norm func(string) string,
+		get func(ctl.Scope) []string, set func(*ctl.Scope, []string)) {
+		sc, err := cp.ScopeGet()
+		if err != nil {
+			toast, toastInfo, toastUntil = "SCOPE READ FAILED", false, time.Now().Add(4*time.Second)
+			return
+		}
+		openListEdit(title, get(sc), empty, addPrompt, norm, func(items []string) error {
+			cur, err := cp.ScopeGet()
+			if err != nil {
+				return err
+			}
+			set(&cur, items)
+			if err := cp.ScopeSet(cur); err != nil {
+				return err
+			}
+			loadScopeCache()
+			return nil
+		})
+	}
 
 	draw := func() {
 		b := sysinfo.Battery()
@@ -301,7 +333,10 @@ func main() {
 				Loud:            faCfg.Loud,
 				ScopeMode:       cpStatus.Scope.Mode,
 				SSIDFromPool:    anyActive(faPool),
-				BlacklistCount:  cpStatus.Scope.SSIDs,
+				WLSSIDs:         len(scopeCache.WhitelistSSIDs),
+				BLSSIDs:         len(scopeCache.BlacklistSSIDs),
+				WLMACs:          len(scopeCache.WhitelistMACs),
+				BLMACs:          len(scopeCache.BlacklistMACs),
 				CtlOK:           cpOK,
 				WigleConfigured: wStatus.Configured,
 				AttackIface:     ifaceOf(cpStatus),
@@ -636,22 +671,26 @@ func main() {
 							gateBroadcast = sc.AllowBroadcast
 						}
 						gateSel, screen = ui.GateMode, scrScopeGate
+					case ui.SetWhitelistSSID:
+						openScopeList("Whitelist SSIDs", "Whitelist SSID", "no SSIDs whitelisted",
+							trimSSID,
+							func(s ctl.Scope) []string { return s.WhitelistSSIDs },
+							func(s *ctl.Scope, v []string) { s.WhitelistSSIDs = v })
 					case ui.SetBlacklistSSID:
-						if sc, err := cp.ScopeGet(); err == nil {
-							openListEdit("Blacklist SSIDs", sc.SSIDs,
-								"no SSIDs blacklisted", "Blacklist SSID",
-								func(s string) string { return strings.TrimSpace(s) },
-								func(items []string) error {
-									cur, err := cp.ScopeGet()
-									if err != nil {
-										return err
-									}
-									cur.SSIDs = items
-									return cp.ScopeSet(cur)
-								})
-						} else {
-							toast, toastInfo, toastUntil = "SCOPE READ FAILED", false, time.Now().Add(4*time.Second)
-						}
+						openScopeList("Blacklist SSIDs", "Blacklist SSID", "no SSIDs blacklisted",
+							trimSSID,
+							func(s ctl.Scope) []string { return s.BlacklistSSIDs },
+							func(s *ctl.Scope, v []string) { s.BlacklistSSIDs = v })
+					case ui.SetWhitelistMAC:
+						openScopeList("Whitelist MACs", "Whitelist MAC aa:bb:..", "no MACs whitelisted",
+							normMAC,
+							func(s ctl.Scope) []string { return s.WhitelistMACs },
+							func(s *ctl.Scope, v []string) { s.WhitelistMACs = v })
+					case ui.SetBlacklistMAC:
+						openScopeList("Blacklist MACs", "Blacklist MAC aa:bb:..", "no MACs blacklisted",
+							normMAC,
+							func(s ctl.Scope) []string { return s.BlacklistMACs },
+							func(s *ctl.Scope, v []string) { s.BlacklistMACs = v })
 					}
 				default:
 					continue
@@ -726,6 +765,9 @@ func main() {
 							n = leNorm(s)
 						}
 						if n == "" {
+							if strings.TrimSpace(s) != "" {
+								toast, toastInfo, toastUntil = "INVALID ENTRY", false, time.Now().Add(3*time.Second)
+							}
 							return
 						}
 						for _, it := range leData.Items {
@@ -786,7 +828,8 @@ func main() {
 						screen, scroll, faSel = scrFakeAP, 0, 0
 					case 4: // SETTINGS
 						loadFakeap() // settings edits the FakeAP config too
-						screen, setSel = scrSettings, 0
+						loadScopeCache()
+						screen, setSel, setScroll = scrSettings, 0, 0
 					default:
 						continue // other screens come next
 					}
@@ -883,6 +926,19 @@ func boolStr(b bool) string {
 		return "1"
 	}
 	return "0"
+}
+
+// trimSSID / normMAC validate a list-editor entry (return "" to reject).
+func trimSSID(s string) string { return strings.TrimSpace(s) }
+
+var macReLCD = regexp.MustCompile(`^([0-9a-f]{2}:){5}[0-9a-f]{2}$`)
+
+func normMAC(m string) string {
+	m = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(m)), "-", ":")
+	if macReLCD.MatchString(m) {
+		return m
+	}
+	return ""
 }
 
 // anyActive reports whether the pool has a non-removed entry (so the primary
