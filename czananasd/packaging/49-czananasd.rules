@@ -1,0 +1,25 @@
+// CZAnanas control-plane privsep boundary (DESIGN §5.7).
+//
+// Let the czananasd daemon (user czananas) and the on-device operator group
+// (czconsole) start/stop ONLY the CZAnanas operating-mode units -- no password,
+// nothing broader. The daemon arbitrates the radio and enforces the engagement
+// scope before it ever reaches here; this rule just permits the systemctl call.
+//
+// Supersedes 49-czananas-kismet.rules (kept for the LCD's direct kismet toggle);
+// the kismet unit is listed here too so both paths work during the transition.
+polkit.addRule(function(action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units") {
+        return;
+    }
+    var unit = action.lookup("unit");
+    var allowed = [
+        "czananas-kismet.service",
+        "cz-fakeap.target"
+    ];
+    if (allowed.indexOf(unit) === -1) {
+        return;
+    }
+    if (subject.user === "czananas" || subject.isInGroup("czconsole")) {
+        return polkit.Result.YES;
+    }
+});

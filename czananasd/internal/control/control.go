@@ -1,0 +1,223 @@
+// Package control is czananasd's core: the one place that enforces the
+// engagement scope (fail-closed), owns the attack-radio lease, and starts/stops
+// operating modes as systemd units (docs/DESIGN-czananas.md §5.7). Clients never
+// exec anything; they send intents and this decides.
+package control
+
+import (
+	"errors"
+	"fmt"
+	"os/exec"
+	"strings"
+	"sync"
+
+	"czananasd/internal/proto"
+)
+
+// Config is the daemon's runtime wiring (paths + the attack radio it arbitrates).
+type Config struct {
+	ScopePath   string
+	PoolPath    string
+	AttackIface string
+}
+
+// mode is one operating mode: the systemd units it composes, whether it needs
+// the attack radio, and its scope attack-kind. available=false until its units
+// are installed (fakeap's target lands in a later increment).
+type mode struct {
+	units      []string
+	needsRadio bool
+	attackKind string // passive | broadcast
+	available  bool
+}
+
+var modes = map[string]mode{
+	"scan":   {units: []string{"czananas-kismet.service"}, needsRadio: true, attackKind: "passive", available: true},
+	"fakeap": {units: []string{"cz-fakeap.target"}, needsRadio: true, attackKind: "broadcast", available: false},
+}
+
+// Controller serialises every intent behind one mutex -- mode changes and the
+// radio lease must not race.
+type Controller struct {
+	mu  sync.Mutex
+	cfg Config
+}
+
+func New(cfg Config) *Controller { return &Controller{cfg: cfg} }
+
+func ok(data interface{}) proto.Response { return proto.Response{OK: true, Data: data} }
+func fail(err string) proto.Response     { return proto.Response{OK: false, Err: err} }
+
+// Handle dispatches one request. Everything runs under the lock.
+func (c *Controller) Handle(req proto.Request) proto.Response {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	switch req.Intent {
+	case "status":
+		return ok(c.status())
+
+	case "scope.get":
+		return ok(loadScope(c.cfg.ScopePath))
+
+	case "scope.set":
+		if req.Scope == nil {
+			return fail("scope.set requires a scope object")
+		}
+		if err := saveScope(c.cfg.ScopePath, *req.Scope); err != nil {
+			return fail("saving scope: " + err.Error())
+		}
+		return ok(loadScope(c.cfg.ScopePath))
+
+	case "mode.start":
+		if err := c.startMode(req.Mode); err != nil {
+			return fail(err.Error())
+		}
+		return ok(c.status())
+
+	case "mode.stop":
+		if err := c.stopMode(req.Mode); err != nil {
+			return fail(err.Error())
+		}
+		return ok(c.status())
+
+	case "pool.list":
+		return ok(poolFile{SSIDs: loadPool(c.cfg.PoolPath)})
+
+	case "pool.add":
+		if req.SSID == "" {
+			return fail("pool.add requires ssid")
+		}
+		p := loadPool(c.cfg.PoolPath)
+		if !poolHas(p, req.SSID) {
+			p = append(p, proto.PoolEntry{SSID: req.SSID, State: "active"})
+		}
+		if err := savePool(c.cfg.PoolPath, p); err != nil {
+			return fail(err.Error())
+		}
+		return ok(poolFile{SSIDs: p})
+
+	case "pool.setstate":
+		if req.SSID == "" || (req.State != "active" && req.State != "removed") {
+			return fail("pool.setstate requires ssid + state (active|removed)")
+		}
+		p := setPoolState(loadPool(c.cfg.PoolPath), req.SSID, req.State)
+		if err := savePool(c.cfg.PoolPath, p); err != nil {
+			return fail(err.Error())
+		}
+		return ok(poolFile{SSIDs: p})
+
+	case "pool.blacklist":
+		if req.SSID == "" {
+			return fail("pool.blacklist requires ssid")
+		}
+		// Drop from the pool AND add to the scope SSID blacklist, so the
+		// harvester won't re-add it (§5.6).
+		p := removePoolEntry(loadPool(c.cfg.PoolPath), req.SSID)
+		if err := savePool(c.cfg.PoolPath, p); err != nil {
+			return fail(err.Error())
+		}
+		s := loadScope(c.cfg.ScopePath)
+		if !containsStr(s.SSIDs, req.SSID) {
+			s.SSIDs = append(s.SSIDs, req.SSID)
+			if err := saveScope(c.cfg.ScopePath, s); err != nil {
+				return fail(err.Error())
+			}
+		}
+		return ok(poolFile{SSIDs: p})
+
+	default:
+		return fail("unknown intent: " + req.Intent)
+	}
+}
+
+// --- systemd helpers (invoked via polkit; the daemon holds no caps itself) ---
+
+func systemctl(action string, units ...string) error {
+	args := append([]string{action}, units...)
+	out, err := exec.Command("systemctl", args...).CombinedOutput()
+	if err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg == "" {
+			msg = err.Error()
+		}
+		return fmt.Errorf("systemctl %s: %s", action, msg)
+	}
+	return nil
+}
+
+func unitActive(unit string) bool {
+	out, _ := exec.Command("systemctl", "is-active", unit).Output()
+	return strings.TrimSpace(string(out)) == "active"
+}
+
+// activeRadioMode returns the name of the radio-holding mode whose primary unit
+// is active, or "" if the attack radio is free. systemd is the source of truth.
+func (c *Controller) activeRadioMode() string {
+	for name, m := range modes {
+		if m.needsRadio && unitActive(m.units[0]) {
+			return name
+		}
+	}
+	return ""
+}
+
+// startMode enforces scope, then the radio lease (preempting whoever holds it),
+// then starts the mode's units.
+func (c *Controller) startMode(name string) error {
+	m, found := modes[name]
+	if !found {
+		return fmt.Errorf("unknown mode: %q", name)
+	}
+	if !m.available {
+		return fmt.Errorf("mode %q is not installed yet", name)
+	}
+	if m.needsRadio && m.attackKind != "passive" {
+		s := loadScope(c.cfg.ScopePath)
+		if allowed, why := scopeCanRun(s, m.attackKind); !allowed {
+			return errors.New(why)
+		}
+	}
+	if m.needsRadio {
+		if holder := c.activeRadioMode(); holder != "" && holder != name {
+			if err := systemctl("stop", modes[holder].units...); err != nil {
+				return fmt.Errorf("freeing %s from %q: %w", c.cfg.AttackIface, holder, err)
+			}
+		}
+	}
+	return systemctl("start", m.units...)
+}
+
+func (c *Controller) stopMode(name string) error {
+	m, found := modes[name]
+	if !found {
+		return fmt.Errorf("unknown mode: %q", name)
+	}
+	return systemctl("stop", m.units...)
+}
+
+func (c *Controller) status() proto.Status {
+	s := loadScope(c.cfg.ScopePath)
+	holder := c.activeRadioMode()
+	st := proto.Status{
+		Mode:   holder,
+		Radios: map[string]string{},
+		Scope: proto.ScopeSummary{
+			Mode:           s.Mode,
+			Configured:     scopeConfigured(s),
+			Clients:        len(s.Clients),
+			SSIDs:          len(s.SSIDs),
+			AllowBroadcast: s.AllowBroadcast,
+		},
+		Services: map[string]bool{},
+	}
+	if holder == "" {
+		st.Radios[c.cfg.AttackIface] = "free"
+	} else {
+		st.Radios[c.cfg.AttackIface] = holder
+	}
+	for name, m := range modes {
+		st.Services[name] = unitActive(m.units[0])
+	}
+	return st
+}

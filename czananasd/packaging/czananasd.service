@@ -1,0 +1,35 @@
+[Unit]
+Description=CZAnanas control plane (mode orchestrator; scope + radio arbiter, DESIGN §5.7)
+Documentation=file:///usr/share/doc/czananas/DESIGN-czananas.md
+After=network.target
+# The operating-mode units (czananas-kismet.service, cz-fakeap.target, ...) are
+# started ON DEMAND by this daemon via polkit -- not pulled in here.
+
+[Service]
+Type=simple
+# Runs as the existing web user so it shares read/write of the scope + pool JSON
+# with the PHP gate without a cross-owner permission dance. It NEVER invokes sudo;
+# every privileged action is a polkit-gated `systemctl`. czconsole lets it hand
+# the socket to the operator group. (End state, with issue #2: a dedicated user.)
+User=czananas
+Group=czananas
+SupplementaryGroups=czconsole
+ExecStart=/usr/local/bin/czananasd
+Restart=on-failure
+RestartSec=2
+
+# Socket lives in its own runtime dir (owned czananas:czananas, world-traversable);
+# the daemon re-groups the socket itself to czconsole, mode 0660.
+RuntimeDirectory=czananasd
+RuntimeDirectoryMode=0755
+
+# Hardening: it only reads/writes the scope+pool conf and execs systemctl.
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/usr/share/czananas/conf
+PrivateTmp=yes
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target
