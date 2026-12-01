@@ -68,7 +68,7 @@ func iconRadar(ra *vector.Rasterizer, cx, cy, r float32) {
 	// sweep line from the hub + a blip sitting on it
 	ang := float32(-0.95)
 	addSeg(ra, cx, cy, cx+0.92*r*cos(ang), cy+0.92*r*sin(ang), w)
-	addDisc(ra, cx, cy, 0.13*r)                                  // hub
+	addDisc(ra, cx, cy, 0.13*r)                                 // hub
 	addDisc(ra, cx+0.66*r*cos(ang), cy+0.66*r*sin(ang), 0.15*r) // blip
 }
 

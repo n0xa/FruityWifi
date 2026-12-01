@@ -38,6 +38,7 @@ const (
 	scrScopeGate
 	scrFakeAP
 	scrSettings
+	scrListEdit
 )
 
 // ssidPresets are the cycle choices for the FakeAP SSID on the Settings screen
@@ -88,9 +89,14 @@ func main() {
 			}, 0)
 		case "settings":
 			frame = ui.Settings(t, preview, ui.SettingsData{
-				Sel: ui.SetChannel, ThemeName: t.Name, SSID: "Free WiFi", Channel: 6, Loud: true,
-				ScopeMode: "blacklist", CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
+				Sel: ui.SetBlacklistSSID, Scroll: 1, SSIDFromPool: true, ThemeName: t.Name, SSID: "attwifi", Channel: 6, Loud: true,
+				ScopeMode: "blacklist", BlacklistCount: 2, CtlOK: true, WigleConfigured: true, AttackIface: "wlan1",
 			})
+		case "listedit":
+			frame = ui.ListEdit(t, preview, ui.ListEditData{
+				Title: "Blacklist SSIDs", Sel: 1, Empty: "no SSIDs blacklisted",
+				Items: []string{"Free WiFi", "CorpNet-Guest", "eduroam"},
+			}, 0)
 		case "entry":
 			frame = ui.FakeAP(t, preview, ui.FakeAPData{
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
@@ -222,7 +228,8 @@ func main() {
 			faSel = 0
 		}
 	}
-	setSel := 0 // Settings screen row
+	setSel := 0    // Settings screen row
+	setScroll := 0 // Settings viewport offset
 
 	// Modal text entry (free-text fields: SSID, pool-add, ...). When editing, all
 	// keys feed the buffer and the editor overlays the current screen.
@@ -235,6 +242,21 @@ func main() {
 
 	// Context help overlay ('h' on any screen -> keys for that screen).
 	helpOpen := false
+
+	// Generic string-list editor (scope blacklist today; MAC/SSID lists later).
+	// prevScreen is where Esc returns to. leNorm validates/normalises a new entry
+	// (returns "" to reject). leSave persists the whole list via the daemon.
+	var leData ui.ListEditData
+	var leScroll int
+	var leAddPrompt string
+	leBack := scrSettings
+	var leNorm func(string) string
+	var leSave func([]string) error
+	openListEdit := func(title string, items []string, empty, addPrompt string, norm func(string) string, save func([]string) error) {
+		leData = ui.ListEditData{Title: title, Items: items, Sel: 0, Empty: empty}
+		leScroll, leAddPrompt, leNorm, leSave = 0, addPrompt, norm, save
+		screen = scrListEdit
+	}
 
 	draw := func() {
 		b := sysinfo.Battery()
@@ -272,15 +294,20 @@ func main() {
 		case scrSettings:
 			frame = ui.Settings(t, bar, ui.SettingsData{
 				Sel:             setSel,
+				Scroll:          setScroll,
 				ThemeName:       t.Name,
 				SSID:            effSSID(faCfg),
 				Channel:         faCfg.Channel,
 				Loud:            faCfg.Loud,
 				ScopeMode:       cpStatus.Scope.Mode,
+				SSIDFromPool:    anyActive(faPool),
+				BlacklistCount:  cpStatus.Scope.SSIDs,
 				CtlOK:           cpOK,
 				WigleConfigured: wStatus.Configured,
 				AttackIface:     ifaceOf(cpStatus),
 			})
+		case scrListEdit:
+			frame = ui.ListEdit(t, bar, leData, leScroll)
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -544,8 +571,10 @@ func main() {
 					screen = scrHome
 				case up:
 					setSel = (setSel + ui.SetRows - 1) % ui.SetRows
+					setScroll = clampScroll(setSel, setScroll, ui.SetRows, ui.SetVisible)
 				case down:
 					setSel = (setSel + 1) % ui.SetRows
+					setScroll = clampScroll(setSel, setScroll, ui.SetRows, ui.SetVisible)
 				case left, right:
 					delta := 1
 					if left {
@@ -555,6 +584,10 @@ func main() {
 					case ui.SetTheme:
 						ti = (ti + delta + len(themeOrder)) % len(themeOrder)
 					case ui.SetSSID:
+						if anyActive(faPool) {
+							toast, toastInfo, toastUntil = "AP SSID follows pool top", true, time.Now().Add(4*time.Second)
+							break
+						}
 						faCfg.SSID = cycleSSID(faCfg.SSID, delta)
 						if s, err := cp.FakeapSet(map[string]string{"ssid": faCfg.SSID}); err == nil {
 							faCfg = s
@@ -582,6 +615,10 @@ func main() {
 							faCfg = s
 						}
 					case ui.SetSSID:
+						if anyActive(faPool) {
+							toast, toastInfo, toastUntil = "AP SSID follows pool top -- edit the pool", true, time.Now().Add(4*time.Second)
+							break
+						}
 						startEdit("AP SSID", faCfg.SSID, func(s string) {
 							if s == "" {
 								return
@@ -599,6 +636,22 @@ func main() {
 							gateBroadcast = sc.AllowBroadcast
 						}
 						gateSel, screen = ui.GateMode, scrScopeGate
+					case ui.SetBlacklistSSID:
+						if sc, err := cp.ScopeGet(); err == nil {
+							openListEdit("Blacklist SSIDs", sc.SSIDs,
+								"no SSIDs blacklisted", "Blacklist SSID",
+								func(s string) string { return strings.TrimSpace(s) },
+								func(items []string) error {
+									cur, err := cp.ScopeGet()
+									if err != nil {
+										return err
+									}
+									cur.SSIDs = items
+									return cp.ScopeSet(cur)
+								})
+						} else {
+							toast, toastInfo, toastUntil = "SCOPE READ FAILED", false, time.Now().Add(4*time.Second)
+						}
 					}
 				default:
 					continue
@@ -625,7 +678,17 @@ func main() {
 					case ui.GateBroadcast:
 						gateBroadcast = !gateBroadcast
 					case ui.GateConfirm:
-						err := cp.ScopeSet(ctl.Scope{Mode: gateMode, Clients: []string{}, SSIDs: []string{}, AllowBroadcast: gateBroadcast})
+						// Preserve existing MAC/SSID lists -- the gate only sets the
+						// mode + broadcast axis, it must not wipe the blacklist.
+						sc, _ := cp.ScopeGet()
+						sc.Mode, sc.AllowBroadcast = gateMode, gateBroadcast
+						if sc.Clients == nil {
+							sc.Clients = []string{}
+						}
+						if sc.SSIDs == nil {
+							sc.SSIDs = []string{}
+						}
+						err := cp.ScopeSet(sc)
 						if err != nil {
 							toast, toastInfo = "SCOPE SET FAILED", false
 						} else {
@@ -634,6 +697,67 @@ func main() {
 							toast, toastInfo = "SCOPE SAVED", true
 						}
 						toastUntil = time.Now().Add(5 * time.Second)
+					}
+				default:
+					continue
+				}
+			case scrListEdit:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = leBack
+				case up:
+					if leData.Sel > 0 {
+						leData.Sel--
+					}
+					if leData.Sel < leScroll {
+						leScroll = leData.Sel
+					}
+				case down:
+					if leData.Sel < len(leData.Items)-1 {
+						leData.Sel++
+					}
+					if leData.Sel >= leScroll+ui.LeVisible {
+						leScroll = leData.Sel - ui.LeVisible + 1
+					}
+				case ev.Code == input.KeyA: // add entry (free text)
+					startEdit(leAddPrompt, "", func(s string) {
+						n := s
+						if leNorm != nil {
+							n = leNorm(s)
+						}
+						if n == "" {
+							return
+						}
+						for _, it := range leData.Items {
+							if it == n {
+								return // already present
+							}
+						}
+						items := append(append([]string{}, leData.Items...), n)
+						if err := leSave(items); err != nil {
+							toast, toastInfo, toastUntil = "SAVE FAILED", false, time.Now().Add(4*time.Second)
+							return
+						}
+						leData.Items = items
+						refreshStatus()
+					})
+				case ev.Code == input.KeyR && leData.Sel < len(leData.Items): // remove selected
+					items := append(append([]string{}, leData.Items[:leData.Sel]...), leData.Items[leData.Sel+1:]...)
+					if err := leSave(items); err != nil {
+						toast, toastInfo, toastUntil = "SAVE FAILED", false, time.Now().Add(4*time.Second)
+					} else {
+						leData.Items = items
+						if leData.Sel >= len(items) && leData.Sel > 0 {
+							leData.Sel--
+						}
+						if leScroll > len(items)-ui.LeVisible {
+							leScroll = len(items) - ui.LeVisible
+						}
+						if leScroll < 0 {
+							leScroll = 0
+						}
+						refreshStatus()
+						toast, toastInfo, toastUntil = "REMOVED", true, time.Now().Add(3*time.Second)
 					}
 				default:
 					continue
@@ -761,6 +885,28 @@ func boolStr(b bool) string {
 	return "0"
 }
 
+// anyActive reports whether the pool has a non-removed entry (so the primary
+// SSID is pool-derived and the AP SSID setting row is read-only).
+func anyActive(p []ctl.PoolEntry) bool {
+	for _, e := range p {
+		if e.State != "removed" {
+			return true
+		}
+	}
+	return false
+}
+
+// clampScroll keeps the selected row inside a viewport of `visible` rows.
+func clampScroll(sel, scroll, total, visible int) int {
+	if sel < scroll {
+		return sel
+	}
+	if sel >= scroll+visible {
+		return sel - visible + 1
+	}
+	return scroll
+}
+
 // effSSID is the SSID the AP will actually beacon: the daemon-resolved primary
 // (top-of-pool, else stored, else default), falling back to the raw setting.
 func effSSID(f ctl.FakeAP) string {
@@ -814,6 +960,13 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 			h("F / X", "move row"),
 			h("Z / C", "change"),
 			h("Enter", "confirm"),
+		}
+	case scrListEdit:
+		return "List editor keys", []ui.Hint{
+			h("F / X", "select entry"),
+			h("A", "add entry"),
+			h("R", "remove selected (no undo)"),
+			h("Esc", "back"),
 		}
 	default:
 		return "Keys", []ui.Hint{

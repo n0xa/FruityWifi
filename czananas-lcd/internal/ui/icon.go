@@ -18,7 +18,7 @@ func Icon(t Theme, size int) *image.RGBA {
 	hw, hh := s*0.47, s*0.44
 	ring := s * 0.035
 	// badge: accent ring, then the Alerts-pink fill with a darker inner shade.
-	fillHex(ic, cx, cy, hw, hh, t.Palette[3])         // cyan edge
+	fillHex(ic, cx, cy, hw, hh, t.Palette[3])           // cyan edge
 	fillHex(ic, cx, cy, hw-ring, hh-ring, t.Palette[0]) // pink body
 	fillHex(ic, cx, cy, hw-ring*2.2, hh-ring*2.2, dim(t.Palette[0], 0.72))
 	drawPineapple(ic, t, cx, cy+s*0.03, s)
