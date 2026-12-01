@@ -3,6 +3,10 @@ Description=CZAnanas FakeAP SSID pool beacon (rotate advertised SSID, DESIGN §5
 PartOf=cz-fakeap.target
 After=cz-fakeap-ap.service
 Requires=cz-fakeap-ap.service
+# Opt-in: SSID-pool rotation is a visibility/harvest technique that fights
+# sustained client joins, so czananasd writes this flag only when the operator
+# enables rotate_pool. Off by default -> this unit self-skips (not a failure).
+ConditionPathExists=/usr/share/czananas/conf/fakeap/rotate.on
 
 [Service]
 Type=simple

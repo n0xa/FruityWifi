@@ -22,6 +22,12 @@ type FakeAPSettings struct {
 	Behavior  string `json:"behavior"`
 	GatewayIP string `json:"gateway_ip"` // the AP's own address on the client subnet
 	Uplink    string `json:"uplink"`     // gateway behavior: iface to NAT out
+
+	// RotatePool sprays the SSID pool across the scan list (cz-fakeap-beacon).
+	// It's a visibility/harvest technique and inherently fights sustained client
+	// joins -- a rotating beacon is a moving target for a client picking an SSID
+	// -- so it defaults OFF; portal/gateway hold a stable primary SSID instead.
+	RotatePool bool `json:"rotate_pool"`
 }
 
 func defaultFakeAP() FakeAPSettings {
@@ -174,11 +180,20 @@ log-dhcp
 		return err
 	}
 
-	flag := filepath.Join(dir, "portal.on")
-	if s.Behavior == "portal" {
-		return os.WriteFile(flag, []byte(gw+"\n"), 0644)
+	if err := toggleFlag(filepath.Join(dir, "portal.on"), s.Behavior == "portal", gw+"\n"); err != nil {
+		return err
 	}
-	if err := os.Remove(flag); err != nil && !os.IsNotExist(err) {
+	// Rotation is gated by its own flag (cz-fakeap-beacon's ConditionPathExists).
+	return toggleFlag(filepath.Join(dir, "rotate.on"), s.RotatePool, "")
+}
+
+// toggleFlag writes a flag file with body (when on) or removes it (when off);
+// systemd ConditionPathExists on these gates the optional mode units.
+func toggleFlag(path string, on bool, body string) error {
+	if on {
+		return os.WriteFile(path, []byte(body), 0644)
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil

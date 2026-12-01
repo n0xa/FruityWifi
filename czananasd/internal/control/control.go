@@ -199,6 +199,9 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 		if v, present := req.Opts["uplink"]; present && strings.TrimSpace(v) != "" {
 			s.Uplink = v
 		}
+		if v, present := req.Opts["rotate_pool"]; present {
+			s.RotatePool = v == "1" || v == "true"
+		}
 		if err := saveFakeAP(c.fakeapSettingsPath(), s); err != nil {
 			return fail(err.Error())
 		}

@@ -3,6 +3,11 @@
 # iface ONLY (DESIGN §5.7 FakeAP behavior axis). Driven by net.env, which
 # czananasd regenerates from the FakeAP settings before the mode starts. Invoked
 # by cz-fakeap-dhcp.service (as root). It never touches the management radio.
+#
+# Firewall uses nft (the field box's kernel has nf_tables, not legacy ip_tables).
+# All rules live in one table, so teardown is a single delete. The portal HTTP
+# redirect is best-effort: portal mode already points every DNS name at us, so a
+# missing firewall only loses the hardcoded-IP catch, never the portal itself.
 set -eu
 
 ENV=/usr/share/czananas/conf/fakeap/net.env
@@ -12,6 +17,7 @@ GW_IP="${GW_IP:-10.0.0.1}"
 PREFIX="${PREFIX:-24}"
 BEHAVIOR="${BEHAVIOR:-portal}"
 UPLINK="${UPLINK:-wlan0}"
+TABLE=cz_fakeap
 
 # Refuse to configure the uplink as the AP iface -- that would be serving DHCP on
 # the management radio, which the scope model forbids.
@@ -20,35 +26,37 @@ if [ "$IFACE" = "$UPLINK" ]; then
 	exit 1
 fi
 
-nat_rules() {
-	# $1 = iptables op flag: -A to add, -D to delete.
-	iptables -t nat "$1" POSTROUTING -o "$UPLINK" -j MASQUERADE
-	iptables "$1" FORWARD -i "$IFACE" -o "$UPLINK" -j ACCEPT
-	iptables "$1" FORWARD -i "$UPLINK" -o "$IFACE" -m state --state RELATED,ESTABLISHED -j ACCEPT
-}
-
-portal_rules() {
-	# $1 = -A / -D. Catch hardcoded-IP HTTP and bend it to the portal; DNS already
-	# points every name at us, so this just covers literal-IP requests.
-	iptables -t nat "$1" PREROUTING -i "$IFACE" -p tcp --dport 80 -j DNAT --to-destination "${GW_IP}:80"
-}
-
 case "${1:-}" in
 up)
 	ip addr flush dev "$IFACE" || true
 	ip addr add "${GW_IP}/${PREFIX}" dev "$IFACE"
 	ip link set "$IFACE" up
+
+	# Fresh table each start.
+	nft delete table ip "$TABLE" 2>/dev/null || true
+
 	if [ "$BEHAVIOR" = "gateway" ]; then
+		# NAT victim traffic out the uplink -- essential, so this is fatal on error.
 		sysctl -w net.ipv4.ip_forward=1 >/dev/null
-		nat_rules -A
+		nft add table ip "$TABLE"
+		nft add chain ip "$TABLE" postrouting '{ type nat hook postrouting priority 100 ; }'
+		nft add rule ip "$TABLE" postrouting oifname "$UPLINK" masquerade
+		nft add chain ip "$TABLE" forward '{ type filter hook forward priority 0 ; }'
+		nft add rule ip "$TABLE" forward iifname "$IFACE" oifname "$UPLINK" accept
+		nft add rule ip "$TABLE" forward iifname "$UPLINK" oifname "$IFACE" ct state related,established accept
 	else
-		portal_rules -A
+		# Portal: bend hardcoded-IP HTTP to the local portal. Best-effort.
+		if nft add table ip "$TABLE" 2>/dev/null; then
+			nft add chain ip "$TABLE" prerouting '{ type nat hook prerouting priority -100 ; }' 2>/dev/null || true
+			nft add rule ip "$TABLE" prerouting iifname "$IFACE" tcp dport 80 redirect to :80 2>/dev/null \
+				|| echo "cz-fakeap-net: portal :80 redirect unavailable (DNS wildcard still covers it)" >&2
+		else
+			echo "cz-fakeap-net: nft unavailable; relying on DNS wildcard for the portal" >&2
+		fi
 	fi
 	;;
 down)
-	# Best-effort teardown; never fail the stop over a missing rule.
-	nat_rules -D 2>/dev/null || true
-	portal_rules -D 2>/dev/null || true
+	nft delete table ip "$TABLE" 2>/dev/null || true
 	ip addr flush dev "$IFACE" 2>/dev/null || true
 	;;
 *)
