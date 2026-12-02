@@ -99,7 +99,7 @@ func FakeAP(t Theme, bar Bar, d FakeAPData, scroll int) *image.RGBA {
 			if idx >= len(d.Pool) {
 				break
 			}
-			drawPoolRow(c, t, faListY+i*faRowH, d.Pool[idx], idx == d.Sel)
+			drawPoolRow(c, t, faListY+i*faRowH, faRowH, d.Pool[idx], idx == d.Sel)
 		}
 		drawScrollbarAt(c, t, len(d.Pool), scroll, faListY, FaRows*faRowH, FaRows)
 	}
@@ -108,19 +108,19 @@ func FakeAP(t Theme, bar Bar, d FakeAPData, scroll int) *image.RGBA {
 	return c
 }
 
-func drawPoolRow(c *image.RGBA, t Theme, y int, r FakePoolRow, seld bool) {
+func drawPoolRow(c *image.RGBA, t Theme, y, rowH int, r FakePoolRow, seld bool) {
 	if seld {
-		fillRect(c, 6, y-1, ScreenW-12, faRowH-1, blend(t.BG, t.Accent, 0.25))
+		fillRect(c, 6, y-2, ScreenW-12, rowH-2, blend(t.BG, t.Accent, 0.25))
 	}
 	active := r.State != "removed"
 	dot, tc, tag := rgb(0x3cffb4), t.Text, ""
 	if !active {
 		dot, tc, tag = dim(t.Text, 0.4), dim(t.Text, 0.5), "off"
 	}
-	fillRect(c, 10, y+3, 5, 5, dot)
-	text(c, 22, y, truncate(r.SSID, 32), tc, 1)
+	fillRect(c, 11, y+4, 5, 5, dot)
+	text(c, 22, y+1, truncate(r.SSID, 32), tc, 1)
 	if tag != "" {
-		text(c, ScreenW-16-textWidth(tag, 1), y, tag, dim(t.Text, 0.5), 1)
+		text(c, ScreenW-16-textWidth(tag, 1), y+1, tag, dim(t.Text, 0.5), 1)
 	}
 }
 

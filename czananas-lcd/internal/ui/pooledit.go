@@ -11,9 +11,9 @@ type PoolEditData struct {
 }
 
 const (
-	peListY = barH + 24
-	peRowH  = 15
-	PeRows  = 6 // visible rows (exported for the caller's scroll math)
+	peListY = barH + 32
+	peRowH  = 17
+	PeRows  = 5 // visible rows (exported for the caller's scroll math)
 )
 
 // PoolEdit renders the SSID pool with add / toggle / blacklist controls.
@@ -22,10 +22,10 @@ func PoolEdit(t Theme, bar Bar, d PoolEditData, scroll int) *image.RGBA {
 	drawBackground(c, t)
 	drawTopBar(c, t, bar)
 
-	text(c, 8, barH+5, "SSID POOL", t.Palette[3], 2)
+	text(c, 8, barH+6, "SSID POOL", t.Palette[3], 2)
 	cnt := "(" + itoa(len(d.Rows)) + ")"
-	text(c, ScreenW-8-textWidth(cnt, 1), barH+8, cnt, dim(t.Text, 0.5), 1)
-	fillRect(c, 8, peListY-4, ScreenW-16, 1, dim(t.Accent, 0.5))
+	text(c, ScreenW-8-textWidth(cnt, 1), barH+10, cnt, dim(t.Text, 0.5), 1)
+	fillRect(c, 8, peListY-8, ScreenW-16, 1, dim(t.Accent, 0.5))
 
 	if len(d.Rows) == 0 {
 		msg := "POOL EMPTY"
@@ -39,7 +39,7 @@ func PoolEdit(t Theme, bar Bar, d PoolEditData, scroll int) *image.RGBA {
 			if idx >= len(d.Rows) {
 				break
 			}
-			drawPoolRow(c, t, peListY+i*peRowH, d.Rows[idx], idx == d.Sel)
+			drawPoolRow(c, t, peListY+i*peRowH, peRowH, d.Rows[idx], idx == d.Sel)
 		}
 		drawScrollbarAt(c, t, len(d.Rows), scroll, peListY, PeRows*peRowH, PeRows)
 	}
