@@ -120,21 +120,27 @@ func (c *Controller) buildStressArgv(test string) ([]string, error) {
 				argv = append(argv, "-w", f) // mdk3 -w = MACs NOT to touch
 			}
 		}
-	case "b": // Beacon flood -- invents SSIDs, so whitelist-only.
-		if scope.Mode != "whitelist" {
-			return nil, errors.New("beacon flood invents SSIDs; use whitelist mode with scoped SSIDs")
+	case "b": // Beacon flood -- names fake APs into the air (a broadcast action).
+		if scope.Mode == "whitelist" {
+			// Whitelist: only beacon the explicitly scoped SSIDs (-f list).
+			if len(scope.WhitelistSSIDs) == 0 {
+				return nil, errors.New("beacon flood under whitelist needs SSIDs in the SSID whitelist")
+			}
+			if err := gate("broadcast"); err != nil {
+				return nil, err
+			}
+			f := filepath.Join(dir, "targets-ssid.list")
+			if err := writeListFile(f, scope.WhitelistSSIDs); err != nil {
+				return nil, err
+			}
+			argv = append(argv, "-f", f)
+		} else { // blacklist: inventing random SSIDs IS the test -- just gate broadcast.
+			// mdk3 beacon mode has no spare-SSID list, so there's nothing to
+			// exclude; the broadcast gate (allow_broadcast) is the policy check.
+			if err := gate("untargeted"); err != nil {
+				return nil, err
+			}
 		}
-		if len(scope.WhitelistSSIDs) == 0 {
-			return nil, errors.New("beacon flood needs SSIDs in the SSID whitelist")
-		}
-		if err := gate("broadcast"); err != nil {
-			return nil, err
-		}
-		f := filepath.Join(dir, "targets-ssid.list")
-		if err := writeListFile(f, scope.WhitelistSSIDs); err != nil {
-			return nil, err
-		}
-		argv = append(argv, "-f", f)
 	case "a", "m": // Single-AP DoS -- target one BSSID, whitelist-only.
 		if scope.Mode != "whitelist" {
 			return nil, fmt.Errorf("%s targets a specific AP; use whitelist mode with the AP BSSID", stressNames[test])
