@@ -27,7 +27,11 @@ func drawIcon(dst *image.RGBA, idx, cx, cy, r int, col color.Color) {
 	case 3:
 		iconWifi(ra, fx, fy, fr)
 	case 4:
-		iconSliders(ra, fx, fy, fr)
+		iconBolt(ra, fx, fy, fr) // STRESS
+	case 5:
+		iconShield(ra, fx, fy, fr) // WIDS
+	case 6:
+		iconSliders(ra, fx, fy, fr) // SETTINGS
 	}
 	ra.Draw(dst, b, image.NewUniform(col), image.Point{})
 }
@@ -48,6 +52,28 @@ func iconBell(ra *vector.Rasterizer, cx, cy, r float32) {
 	ra.ClosePath()
 	addDisc(ra, cx, cy-0.72*r, 0.15*r) // top button
 	addDisc(ra, cx, cy+0.68*r, 0.14*r) // clapper
+}
+
+// iconBolt: a lightning bolt (STRESS -- RF stress / jamming / DoS).
+func iconBolt(ra *vector.Rasterizer, cx, cy, r float32) {
+	ra.MoveTo(cx+0.18*r, cy-0.8*r)
+	ra.LineTo(cx-0.45*r, cy+0.12*r)
+	ra.LineTo(cx-0.05*r, cy+0.12*r)
+	ra.LineTo(cx-0.18*r, cy+0.8*r)
+	ra.LineTo(cx+0.45*r, cy-0.12*r)
+	ra.LineTo(cx+0.05*r, cy-0.12*r)
+	ra.ClosePath()
+}
+
+// iconShield: a shield silhouette (WIDS -- intrusion detection / defense).
+func iconShield(ra *vector.Rasterizer, cx, cy, r float32) {
+	ra.MoveTo(cx, cy-0.8*r)
+	ra.LineTo(cx+0.62*r, cy-0.48*r)
+	ra.LineTo(cx+0.56*r, cy+0.22*r)
+	ra.LineTo(cx, cy+0.82*r)
+	ra.LineTo(cx-0.56*r, cy+0.22*r)
+	ra.LineTo(cx-0.62*r, cy-0.48*r)
+	ra.ClosePath()
 }
 
 func iconTerminal(ra *vector.Rasterizer, cx, cy, r float32) {

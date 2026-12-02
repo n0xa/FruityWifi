@@ -45,7 +45,7 @@ var Themes = map[string]Theme{
 
 // Labels for the five fixed top-level destinations. Icons are drawn by
 // drawIcon (glyph.go), indexed the same: bell, terminal, radar, wifi, sliders.
-var Labels = [5]string{"ALERTS", "SCRIPTS", "SCAN", "FAKEAP", "SETTINGS"}
+var Labels = [7]string{"ALERTS", "SCRIPTS", "SCAN", "FAKEAP", "STRESS", "WIDS", "SETTINGS"}
 
 // dim returns c scaled toward black (for un-selected tiles).
 func dim(c color.RGBA, f float64) color.RGBA {

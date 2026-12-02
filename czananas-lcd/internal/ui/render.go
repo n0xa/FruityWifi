@@ -37,7 +37,7 @@ type Bar struct {
 // Home renders the hex-menu home screen for the given theme with tile `sel`
 // (0..4) selected. Returns a fresh 320x170 RGBA frame.
 func Home(t Theme, sel int, bar Bar) *image.RGBA {
-	if sel < 0 || sel > 4 {
+	if sel < 0 || sel >= len(Labels) {
 		sel = 0
 	}
 	c := image.NewRGBA(image.Rect(0, 0, ScreenW, ScreenH))
@@ -154,30 +154,62 @@ func itoa(v int) string {
 }
 
 func drawTitle(c *image.RGBA, t Theme, sel int) {
-	col := t.Palette[sel]
+	col := homeTileColor(t, sel)
 	label := Labels[sel]
 	tw := textWidth(label, 2)
 	text(c, (ScreenW-tw)/2, 36, label, col, 2)
 }
 
+// hexPos is the 7-tile honeycomb, indexed by tile (= nav order 1..7):
+//
+//	  2   5
+//	1   4   7
+//	  3   6
+//
+// mid tiles (0,3,6) on the centre line; paired tiles (1,2 / 4,5) above & below.
+var hexPos = [7][2]int{
+	{13, 74},   // 0 ALERTS   -- mid left
+	{69, 44},   // 1 SCRIPTS  -- top
+	{69, 104},  // 2 SCAN     -- bottom
+	{125, 74},  // 3 FAKEAP   -- mid centre
+	{181, 44},  // 4 STRESS   -- top
+	{181, 104}, // 5 WIDS     -- bottom
+	{237, 74},  // 6 SETTINGS -- mid right
+}
+
+// homeTileColor gives each of the 7 tiles a distinct accent, reusing the 5-entry
+// theme palette and deriving two extra hues (STRESS red; WIDS a teal/pink blend).
+func homeTileColor(t Theme, i int) color.RGBA {
+	switch i {
+	case 4:
+		return rgb(0xff3b30) // STRESS -- offensive red
+	case 5:
+		return blend(t.Palette[3], t.Palette[0], 0.5) // WIDS
+	case 6:
+		return t.Palette[4] // SETTINGS
+	default:
+		return t.Palette[i] // 0-3 ALERTS/SCRIPTS/SCAN/FAKEAP
+	}
+}
+
 func drawHexes(c *image.RGBA, t Theme, sel int) {
-	for i := 0; i < 5; i++ {
-		ox := 13 + i*56
-		oy := 72
-		if i%2 == 1 {
-			oy = 104
+	ink := color.RGBA{0x12, 0x08, 0x1a, 0xff}
+	// Two passes so the highlighted tile sits on top of its overlapping neighbours.
+	for pass := 0; pass < 2; pass++ {
+		for i := 0; i < len(Labels) && i < len(hexPos); i++ {
+			if (i == sel) != (pass == 1) {
+				continue
+			}
+			ox, oy := hexPos[i][0], hexPos[i][1]
+			col := homeTileColor(t, i)
+			if i == sel {
+				drawHex(c, ox, oy, 0, color.RGBA{0xff, 0xff, 0xff, 0xff}) // white ring
+				drawHex(c, ox, oy, 3, col)
+			} else {
+				drawHex(c, ox, oy, 3, dim(col, 0.6))
+			}
+			drawIcon(c, i, ox+cellW/2, oy+cellH/2, 15, ink)
 		}
-		col := t.Palette[i]
-		if i == sel {
-			// white ring, full-colour fill
-			drawHex(c, ox, oy, 0, color.RGBA{0xff, 0xff, 0xff, 0xff})
-			drawHex(c, ox, oy, 3, col)
-		} else {
-			drawHex(c, ox, oy, 3, dim(col, 0.6))
-		}
-		// icon, centred, in dark ink on the tile
-		ink := color.RGBA{0x12, 0x08, 0x1a, 0xff}
-		drawIcon(c, i, ox+cellW/2, oy+cellH/2, 15, ink)
 	}
 }
 

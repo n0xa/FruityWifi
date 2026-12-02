@@ -38,9 +38,19 @@ const (
 	scrScan
 	scrScopeGate
 	scrFakeAP
+	scrStress
 	scrSettings
 	scrListEdit
 )
+
+// stressTests are the mdk3 tests the Stress screen offers (daemon enforces scope).
+var stressTests = []ui.StressRow{
+	{Letter: "d", Name: "deauth amok"},
+	{Letter: "b", Name: "beacon flood"},
+	{Letter: "a", Name: "auth DoS"},
+	{Letter: "m", Name: "michael TKIP"},
+	{Letter: "p", Name: "probe"},
+}
 
 // ssidPresets are the cycle choices for the FakeAP SSID on the Settings screen
 // (free-text entry is a web affordance; these cover the common lures).
@@ -98,6 +108,10 @@ func main() {
 				Title: "Blacklist SSIDs", Sel: 1, Empty: "no SSIDs blacklisted",
 				Items: []string{"Free WiFi", "CorpNet-Guest", "eduroam"},
 			}, 0)
+		case "stress":
+			frame = ui.Stress(t, preview, ui.StressData{
+				Sel: 0, Tests: stressTests, ScopeMode: "whitelist", PPS: 50,
+			})
 		case "entry":
 			frame = ui.FakeAP(t, preview, ui.FakeAPData{
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
@@ -241,6 +255,21 @@ func main() {
 	setSel := 0    // Settings screen row
 	setScroll := 0 // Settings viewport offset
 
+	// Stress tile state.
+	var stCfg ctl.Stress
+	stSel := 0
+	loadStress := func() {
+		if s, err := cp.StressGet(); err == nil {
+			stCfg = s
+			for i, r := range stressTests {
+				if r.Letter == s.Test {
+					stSel = i
+					break
+				}
+			}
+		}
+	}
+
 	// Modal text entry (free-text fields: SSID, pool-add, ...). When editing, all
 	// keys feed the buffer and the editor overlays the current screen.
 	editing := false
@@ -340,6 +369,14 @@ func main() {
 				CtlOK:           cpOK,
 				WigleConfigured: wStatus.Configured,
 				AttackIface:     ifaceOf(cpStatus),
+			})
+		case scrStress:
+			frame = ui.Stress(t, bar, ui.StressData{
+				Running:   cpStatus.Mode == "stress",
+				Sel:       stSel,
+				Tests:     stressTests,
+				ScopeMode: cpStatus.Scope.Mode,
+				PPS:       stCfg.PPS,
 			})
 		case scrListEdit:
 			frame = ui.ListEdit(t, bar, leData, leScroll)
@@ -600,6 +637,37 @@ func main() {
 				default:
 					continue
 				}
+			case scrStress:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen = scrHome
+				case up:
+					if stSel > 0 {
+						stSel--
+					}
+				case down:
+					if stSel < len(stressTests)-1 {
+						stSel++
+					}
+				case ev.Code == input.KeyS: // fire / stop the selected mdk3 test
+					if cpStatus.Mode == "stress" {
+						go cp.ModeStop("stress")
+						toast, toastInfo, toastUntil = "STOPPING STRESS", true, time.Now().Add(5*time.Second)
+					} else {
+						letter := stressTests[stSel].Letter
+						if s, err := cp.StressSet(map[string]string{"test": letter}); err == nil {
+							stCfg = s
+						}
+						go func() {
+							if err := cp.ModeStart("stress"); err != nil {
+								uploadResult <- "STRESS: " + err.Error()
+							}
+						}()
+						toast, toastInfo, toastUntil = "FIRING "+strings.ToUpper(letter), true, time.Now().Add(6*time.Second)
+					}
+				default:
+					continue
+				}
 			case scrSettings:
 				switch {
 				case ev.Code == input.KeyEsc:
@@ -809,9 +877,9 @@ func main() {
 				case ev.Code == input.KeyEsc:
 					return // hand control back to the launcher
 				case up, left:
-					selIdx = (selIdx + 4) % 5
+					selIdx = (selIdx + len(ui.Labels) - 1) % len(ui.Labels)
 				case down, right:
-					selIdx = (selIdx + 1) % 5
+					selIdx = (selIdx + 1) % len(ui.Labels)
 				case ev.Code == input.KeyEnter:
 					switch selIdx {
 					case 0: // ALERTS
@@ -826,12 +894,16 @@ func main() {
 					case 3: // FAKEAP
 						loadFakeap()
 						screen, scroll, faSel = scrFakeAP, 0, 0
-					case 4: // SETTINGS
+					case 4: // STRESS
+						loadStress()
+						loadScopeCache()
+						screen = scrStress
+					case 6: // SETTINGS
 						loadFakeap() // settings edits the FakeAP config too
 						loadScopeCache()
 						screen, setSel, setScroll = scrSettings, 0, 0
 					default:
-						continue // other screens come next
+						continue // SCRIPTS (1) + WIDS (5) not built yet
 					}
 				case ev.Code == input.KeyT:
 					ti = (ti + 1) % len(themeOrder)
@@ -1022,6 +1094,12 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 			h("F / X", "select entry"),
 			h("A", "add entry"),
 			h("R", "remove selected (no undo)"),
+			h("Esc", "back"),
+		}
+	case scrStress:
+		return "Stress keys", []ui.Hint{
+			h("F / X", "select mdk3 test"),
+			h("S", "fire / stop (live RF!)"),
 			h("Esc", "back"),
 		}
 	default:

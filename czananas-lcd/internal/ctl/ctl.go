@@ -169,6 +169,25 @@ type FakeAP struct {
 	PrimarySSID  string `json:"primary_ssid"` // resolved beacon SSID (top-of-pool/else)
 }
 
+// Stress is the mdk3 Stress-mode settings (stress.get/set).
+type Stress struct {
+	Test string `json:"test"` // a|b|d|m|p
+	Name string `json:"name"`
+	PPS  int    `json:"pps"`
+}
+
+func (c *Client) StressGet() (Stress, error) {
+	var s Stress
+	err := c.call(request{Intent: "stress.get"}, &s)
+	return s, err
+}
+
+func (c *Client) StressSet(opts map[string]string) (Stress, error) {
+	var s Stress
+	err := c.call(request{Intent: "stress.set", Opts: opts}, &s)
+	return s, err
+}
+
 func (c *Client) FakeapGet() (FakeAP, error) {
 	var f FakeAP
 	err := c.call(request{Intent: "fakeap.get"}, &f)
