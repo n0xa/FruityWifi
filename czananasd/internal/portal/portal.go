@@ -1,82 +1,59 @@
-// Package portal is the captive-portal landing-page config (DESIGN §5.7 portal
-// behavior). It is shared by czananasd (which owns conf/fakeap/portal.json and
-// serves portal.get/set) and cz-portal (which renders it). Keeping the model +
-// default + renderer here means one source of truth and one shipped default.
+// Package portal is the captive-portal page (DESIGN §5.7 portal behavior). It is
+// shared by czananasd (which owns conf/fakeap/portal.json and serves
+// portal.get/set) and cz-portal (which serves it).
 //
-// The page content lives in JSON, not in code, so it is editable -- today via
-// portal.set over the socket, later via the on-device editor (the same path
-// that will edit the SSID pool and scope).
+// The page is RAW HTML the operator authors: whatever is in the `html` field is
+// served verbatim as the captive-portal page. The content lives in JSON, not in
+// code, so it is editable over the socket (portal.set) and in the on-device
+// multi-line editor. The operator is responsible for the page content and for
+// using it only in an authorized engagement.
 package portal
 
 import (
-	"bytes"
 	"encoding/json"
-	"html/template"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 )
 
-// Theme is the page's colors. All are validated as hex before they reach CSS.
-type Theme struct {
-	BG     string `json:"bg"`     // page background
-	FG     string `json:"fg"`     // body text
-	Accent string `json:"accent"` // heading
-}
-
-// Config is the full editable landing page.
+// Config is the captive-portal page: a single raw-HTML document.
 type Config struct {
-	Title   string `json:"title"`   // browser tab / <title>
-	Heading string `json:"heading"` // big line
-	Message string `json:"message"` // body paragraph (newlines preserved)
-	Theme   Theme  `json:"theme"`
+	HTML string `json:"html"`
 }
 
-// Default is the shipped look -- the one the operator liked. It is written to
-// disk when no portal.json exists yet, and is the fallback when one is corrupt.
-func Default() Config {
-	return Config{
-		Title:   "Network Access",
-		Heading: "You're connected",
-		Message: "This is a monitored network operated for an authorized assessment.",
-		Theme:   Theme{BG: "#0f1117", FG: "#e6e6e6", Accent: "#e6e6e6"},
-	}
-}
+// defaultHTML is the benign page shipped on first run (the "you're connected"
+// landing the operator liked). It collects nothing and has no form.
+const defaultHTML = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network Access</title>
+<style>
+  :root{color-scheme:light dark}
+  body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:grid;
+       place-items:center;background:#0f1117;color:#e6e6e6}
+  .card{max-width:22rem;padding:2rem;text-align:center;line-height:1.5}
+  h1{font-size:1.3rem;margin:0 0 .5rem}
+  p{opacity:.85;font-size:.95rem}
+</style></head>
+<body><div class="card">
+  <h1>You're connected</h1>
+  <p>This is a monitored network operated for an authorized assessment.</p>
+</div></body></html>
+`
 
-var hexColor = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
+// Default is the shipped page, written on first run and the fallback for a
+// missing/empty file.
+func Default() Config { return Config{HTML: defaultHTML} }
 
-func pick(v, def string) string {
-	if strings.TrimSpace(v) == "" {
-		return def
-	}
-	return v
-}
-
-func pickColor(v, def string) string {
-	if hexColor.MatchString(strings.TrimSpace(v)) {
-		return strings.TrimSpace(v)
-	}
-	return def
-}
-
-// Normalized fills blank/invalid fields from Default so a partial or hand-broken
-// file still renders something sane.
+// Normalized falls back to the default when the HTML is blank.
 func (c Config) Normalized() Config {
-	d := Default()
-	return Config{
-		Title:   pick(c.Title, d.Title),
-		Heading: pick(c.Heading, d.Heading),
-		Message: pick(c.Message, d.Message),
-		Theme: Theme{
-			BG:     pickColor(c.Theme.BG, d.Theme.BG),
-			FG:     pickColor(c.Theme.FG, d.Theme.FG),
-			Accent: pickColor(c.Theme.Accent, d.Theme.Accent),
-		},
+	if strings.TrimSpace(c.HTML) == "" {
+		return Default()
 	}
+	return c
 }
 
-// Load reads portal.json, falling back to Default on any error, and normalizes.
+// Load reads portal.json, falling back to Default on any error.
 func Load(path string) Config {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -89,7 +66,7 @@ func Load(path string) Config {
 	return c.Normalized()
 }
 
-// Save writes portal.json (pretty-printed for hand/editor edits).
+// Save writes portal.json (pretty-printed).
 func Save(path string, c Config) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
@@ -101,40 +78,5 @@ func Save(path string, c Config) error {
 	return os.WriteFile(path, append(b, '\n'), 0644)
 }
 
-var page = template.Must(template.New("portal").Parse(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Title}}</title>
-<style>
-  :root{color-scheme:light dark}
-  body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:grid;
-       place-items:center;background:{{.BG}};color:{{.FG}}}
-  .card{max-width:22rem;padding:2rem;text-align:center;line-height:1.5}
-  h1{font-size:1.3rem;margin:0 0 .5rem;color:{{.Accent}}}
-  p{opacity:.85;font-size:.95rem;white-space:pre-wrap;margin:0}
-</style></head>
-<body><div class="card">
-  <h1>{{.Heading}}</h1>
-  <p>{{.Message}}</p>
-</div></body></html>
-`))
-
-// HTML renders the landing page. Text fields are auto-escaped in HTML context;
-// colors are hex-validated (Normalized) then passed as template.CSS so they land
-// in <style> without being blanked -- no CSS/HTML injection from the JSON.
-func (c Config) HTML() []byte {
-	n := c.Normalized()
-	var buf bytes.Buffer
-	_ = page.Execute(&buf, struct {
-		Title, Heading, Message string
-		BG, FG, Accent          template.CSS
-	}{
-		Title:   n.Title,
-		Heading: n.Heading,
-		Message: n.Message,
-		BG:      template.CSS(n.Theme.BG),
-		FG:      template.CSS(n.Theme.FG),
-		Accent:  template.CSS(n.Theme.Accent),
-	})
-	return buf.Bytes()
-}
+// Page is the bytes cz-portal serves: the operator's raw HTML, verbatim.
+func (c Config) Page() []byte { return []byte(c.Normalized().HTML) }

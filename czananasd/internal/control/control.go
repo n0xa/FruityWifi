@@ -169,24 +169,10 @@ func (c *Controller) Handle(req proto.Request) proto.Response {
 
 	case "portal.set":
 		cfg := portal.Load(c.portalPath())
-		for k, v := range req.Opts {
-			switch k {
-			case "title":
-				cfg.Title = v
-			case "heading":
-				cfg.Heading = v
-			case "message":
-				cfg.Message = v
-			case "bg":
-				cfg.Theme.BG = v
-			case "fg":
-				cfg.Theme.FG = v
-			case "accent":
-				cfg.Theme.Accent = v
-			}
+		if v, present := req.Opts["html"]; present {
+			cfg.HTML = v
 		}
-		// Save normalizes: blank/invalid fields fall back to the shipped default,
-		// so a bad color or empty title never persists or breaks the page.
+		// Save normalizes: blank HTML falls back to the shipped default page.
 		if err := portal.Save(c.portalPath(), cfg); err != nil {
 			return fail(err.Error())
 		}

@@ -37,7 +37,7 @@ func (c *cache) render() []byte {
 		mod = fi.ModTime()
 	}
 	if c.html == nil || !mod.Equal(c.mod) {
-		c.html = portal.Load(c.path).HTML()
+		c.html = portal.Load(c.path).Page()
 		c.mod = mod
 	}
 	return c.html
