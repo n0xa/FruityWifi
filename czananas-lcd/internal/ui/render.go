@@ -246,6 +246,15 @@ func strokeRect(c *image.RGBA, x, y, w, h int, col color.Color) {
 	fillRect(c, x+w-1, y, 1, h, col)
 }
 
+// drawSelBand draws the one canonical selection highlight shared by every
+// list/row editor (Settings, ListEdit, the SSID pool): a tinted fill with a
+// bright accent border. Rows draw their text at y+1, so the band is centered on
+// it. Keeping this in one place keeps the highlight style consistent.
+func drawSelBand(c *image.RGBA, t Theme, x, y, w, h int) {
+	fillRect(c, x, y, w, h, blend(t.BG, t.Accent, 0.26))
+	strokeRect(c, x, y, w, h, t.Accent)
+}
+
 func blend(a, b color.RGBA, f float64) color.RGBA {
 	g := 1 - f
 	return color.RGBA{

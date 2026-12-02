@@ -49,7 +49,7 @@ func ListEdit(t Theme, bar Bar, d ListEditData, scroll int) *image.RGBA {
 			y := leListY + i*leRowH
 			seld := idx == d.Sel
 			if seld {
-				fillRect(c, 6, y-2, ScreenW-12, leRowH-2, blend(t.BG, t.Accent, 0.25))
+				drawSelBand(c, t, 6, y, ScreenW-12, leRowH-2)
 			}
 			tc := t.Text
 			if !seld {

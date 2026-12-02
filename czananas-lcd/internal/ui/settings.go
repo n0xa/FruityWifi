@@ -117,8 +117,7 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 
 func setRow(c *image.RGBA, t Theme, y int, seld bool, label, val string) {
 	if seld {
-		fillRect(c, 6, y-2, ScreenW-12, 15, blend(t.BG, t.Accent, 0.26))
-		strokeRect(c, 6, y-2, ScreenW-12, 15, t.Accent)
+		drawSelBand(c, t, 6, y, ScreenW-12, 15)
 	}
 	lc := dim(t.Text, 0.8)
 	if seld {

@@ -110,7 +110,7 @@ func FakeAP(t Theme, bar Bar, d FakeAPData, scroll int) *image.RGBA {
 
 func drawPoolRow(c *image.RGBA, t Theme, y, rowH int, r FakePoolRow, seld bool) {
 	if seld {
-		fillRect(c, 6, y-2, ScreenW-12, rowH-2, blend(t.BG, t.Accent, 0.25))
+		drawSelBand(c, t, 6, y, ScreenW-12, rowH-2)
 	}
 	active := r.State != "removed"
 	dot, tc, tag := rgb(0x3cffb4), t.Text, ""
