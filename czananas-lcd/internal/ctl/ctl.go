@@ -169,16 +169,9 @@ type FakeAP struct {
 	PrimarySSID  string `json:"primary_ssid"` // resolved beacon SSID (top-of-pool/else)
 }
 
-// Portal is the captive-portal landing page (portal.get/set).
+// Portal is the captive-portal page: raw HTML the operator authors (portal.get/set).
 type Portal struct {
-	Title   string `json:"title"`
-	Heading string `json:"heading"`
-	Message string `json:"message"`
-	Theme   struct {
-		BG     string `json:"bg"`
-		FG     string `json:"fg"`
-		Accent string `json:"accent"`
-	} `json:"theme"`
+	HTML string `json:"html"`
 }
 
 func (c *Client) PortalGet() (Portal, error) {

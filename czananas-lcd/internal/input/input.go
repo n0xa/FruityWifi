@@ -132,9 +132,26 @@ var shiftMap = map[uint16]rune{
 	44: 'Z', 45: 'X', 46: 'C', 47: 'V', 48: 'B', 49: 'N', 50: 'M', 51: '<', 52: '>', 53: '?', 57: ' ',
 }
 
+// symCodes is the Cardputer Zero's Sym-layer table: the tca8418 firmware emits
+// these custom codes for Sym+<key> symbol chords (NOT the standard shifted
+// keycodes), so they must be translated directly. Ported from conzeil's lcd
+// input layer / APPLaunch's keymap (verified on-device: Sym+R->196->'-',
+// Sym+T->197->'/'). Without this, symbols like ':' (needed for MACs) and
+// '<>/="' (needed for raw-HTML editing) never resolve.
+var symCodes = map[uint16]rune{
+	183: '!', 184: '@', 185: '#', 186: '$', 187: '%', 188: '^', 189: '&', 190: '*',
+	191: '(', 192: ')', 193: '~', 194: '`', 195: '+', 196: '-', 197: '/', 198: '\\',
+	199: '{', 200: '}', 201: '[', 202: ']', 209: '=', 210: ':', 211: ';', 212: '_',
+	213: '?', 214: '<', 215: '>', 216: '\'', 217: '"', 231: ',', 232: '.', 233: '|',
+}
+
 // Rune maps a keycode (+ shift) to its printable character, or 0 if the key is
-// not a printable character (so callers skip it in text entry).
+// not a printable character (so callers skip it in text entry). Sym-layer symbol
+// codes are resolved first (they come pre-banked, so shift does not apply).
 func Rune(code uint16, shift bool) rune {
+	if r, ok := symCodes[code]; ok {
+		return r
+	}
 	if shift {
 		if r, ok := shiftMap[code]; ok {
 			return r

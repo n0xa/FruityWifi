@@ -42,7 +42,6 @@ const (
 	scrSettings
 	scrListEdit
 	scrPoolEdit
-	scrPortal
 	scrTextArea
 )
 
@@ -116,14 +115,8 @@ func main() {
 				Sel: 0, Tests: stressTests, ScopeMode: "whitelist", PPS: 50,
 			})
 		case "textarea":
-			tap := ui.NewTextArea("Portal message", "This is a monitored network\noperated for an authorized\nassessment.\n\nContact the operator.")
+			tap := ui.NewTextArea("Portal HTML", "<!doctype html>\n<html><head><title>Network Access</title></head>\n<body>\n  <h1>You're connected</h1>\n  <p>Authorized assessment in progress.</p>\n</body></html>")
 			frame = tap.Draw(t, preview, ui.TAText)
-		case "portal":
-			frame = ui.PortalForm(t, preview, ui.PortalFormData{
-				Sel: ui.PfMessage, Title: "Network Access", Heading: "You're connected",
-				Message: "This is a monitored network\noperated for an authorized assessment.",
-				BG:      "#0f1117", FG: "#e6e6e6", Accent: "#3cffb4",
-			})
 		case "pooledit":
 			frame = ui.PoolEdit(t, preview, ui.PoolEditData{Sel: 1, Rows: []ui.FakePoolRow{
 				{SSID: "Free WiFi", State: "active"}, {SSID: "attwifi", State: "active"},
@@ -143,7 +136,7 @@ func main() {
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
 				Pool: []ui.FakePoolRow{{SSID: "attwifi", State: "active"}}, Sel: 0,
 			}, 0)
-			ui.TextEntry(frame, t, "Add pool SSID", "MyHomeNet_5G")
+			ui.TextEntry(frame, t, "Add pool SSID", "MyHomeNet_5G", 12)
 		case "help":
 			frame = ui.FakeAP(t, preview, ui.FakeAPData{
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
@@ -334,9 +327,8 @@ func main() {
 	// SSID Pool editor state (shares faPool with the FakeAP tile).
 	poolSel, poolScroll := 0, 0
 
-	// Portal-page editor state.
+	// Portal-page editor state (raw HTML, edited in the TextArea).
 	var pfCfg ctl.Portal
-	pfSel := 0
 	loadPortal := func() {
 		if p, err := cp.PortalGet(); err == nil {
 			pfCfg = p
@@ -372,9 +364,11 @@ func main() {
 	// keys feed the buffer and the editor overlays the current screen.
 	editing := false
 	var editPrompt, editBuf string
+	editCursor := 0
 	var editCommit func(string)
 	startEdit := func(prompt, seed string, commit func(string)) {
 		editing, editPrompt, editBuf, editCommit = true, prompt, seed, commit
+		editCursor = len([]rune(seed))
 	}
 
 	// Context help overlay ('h' on any screen -> keys for that screen).
@@ -485,11 +479,6 @@ func main() {
 				poolRows[i] = ui.FakePoolRow{SSID: e.SSID, State: e.State}
 			}
 			frame = ui.PoolEdit(t, bar, ui.PoolEditData{Rows: poolRows, Sel: poolSel}, poolScroll)
-		case scrPortal:
-			frame = ui.PortalForm(t, bar, ui.PortalFormData{
-				Sel: pfSel, Title: pfCfg.Title, Heading: pfCfg.Heading, Message: pfCfg.Message,
-				BG: pfCfg.Theme.BG, FG: pfCfg.Theme.FG, Accent: pfCfg.Theme.Accent,
-			})
 		case scrTextArea:
 			if ta != nil {
 				frame = ta.Draw(t, bar, taFocus)
@@ -538,7 +527,7 @@ func main() {
 			}
 		}
 		if editing {
-			ui.TextEntry(frame, t, editPrompt, editBuf)
+			ui.TextEntry(frame, t, editPrompt, editBuf, editCursor)
 		}
 		if helpOpen {
 			title, hints := helpFor(screen, cpStatus.Mode == "fakeap")
@@ -581,6 +570,10 @@ func main() {
 			left := ev.Code == input.KeyZ || ev.Code == input.KeyLeft
 			right := ev.Code == input.KeyC || ev.Code == input.KeyRight
 			if editing {
+				runes := []rune(editBuf)
+				if editCursor > len(runes) {
+					editCursor = len(runes)
+				}
 				switch {
 				case ev.Code == input.KeyEsc:
 					editing = false
@@ -589,13 +582,25 @@ func main() {
 					if editCommit != nil {
 						editCommit(strings.TrimSpace(editBuf))
 					}
+				case ev.Code == input.KeyLeft: // real arrow (Fn+Z) -- move caret
+					if editCursor > 0 {
+						editCursor--
+					}
+				case ev.Code == input.KeyRight: // real arrow (Fn+C)
+					if editCursor < len(runes) {
+						editCursor++
+					}
 				case ev.Code == input.KeyBksp:
-					if len(editBuf) > 0 {
-						editBuf = editBuf[:len(editBuf)-1]
+					if editCursor > 0 {
+						runes = append(runes[:editCursor-1], runes[editCursor:]...)
+						editBuf = string(runes)
+						editCursor--
 					}
 				default:
-					if r := input.Rune(ev.Code, ev.Shift); r != 0 && len(editBuf) < 32 {
-						editBuf += string(r)
+					if r := input.Rune(ev.Code, ev.Shift); r != 0 && len(runes) < 63 {
+						runes = append(runes[:editCursor], append([]rune{r}, runes[editCursor:]...)...)
+						editBuf = string(runes)
+						editCursor++
 					}
 				}
 				draw()
@@ -900,7 +905,11 @@ func main() {
 						poolSel, poolScroll, screen = 0, 0, scrPoolEdit
 					case ui.SetPortal:
 						loadPortal()
-						pfSel, screen = 0, scrPortal
+						openTextArea("Portal HTML", pfCfg.HTML, scrSettings, func(s string) {
+							if p, err := cp.PortalSet(map[string]string{"html": s}); err == nil {
+								pfCfg = p
+							}
+						})
 					case ui.SetScope:
 						if sc, err := cp.ScopeGet(); err == nil {
 							gateMode = sc.Mode
@@ -1084,39 +1093,6 @@ func main() {
 						poolSel--
 					}
 					toast, toastInfo, toastUntil = "SSID BLACKLISTED", true, time.Now().Add(4*time.Second)
-				default:
-					continue
-				}
-			case scrPortal:
-				switch {
-				case ev.Code == input.KeyEsc:
-					screen, setSel = scrSettings, ui.SetPortal
-				case up:
-					pfSel = (pfSel + ui.PfRows - 1) % ui.PfRows
-				case down:
-					pfSel = (pfSel + 1) % ui.PfRows
-				case ev.Code == input.KeyEnter:
-					set := func(key string) func(string) {
-						return func(s string) {
-							if p, err := cp.PortalSet(map[string]string{key: s}); err == nil {
-								pfCfg = p
-							}
-						}
-					}
-					switch pfSel {
-					case ui.PfMessage:
-						openTextArea("Portal message", pfCfg.Message, scrPortal, set("message"))
-					case ui.PfTitle:
-						startEdit("Portal title", pfCfg.Title, set("title"))
-					case ui.PfHeading:
-						startEdit("Portal heading", pfCfg.Heading, set("heading"))
-					case ui.PfBG:
-						startEdit("BG colour #hex", pfCfg.Theme.BG, set("bg"))
-					case ui.PfFG:
-						startEdit("FG colour #hex", pfCfg.Theme.FG, set("fg"))
-					case ui.PfAccent:
-						startEdit("Accent #hex", pfCfg.Theme.Accent, set("accent"))
-					}
 				default:
 					continue
 				}
@@ -1418,12 +1394,6 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 			h("A", "add SSID"),
 			h("R", "active / removed"),
 			h("B", "blacklist (-> scope)"),
-			h("Esc", "back"),
-		}
-	case scrPortal:
-		return "Portal page keys", []ui.Hint{
-			h("F / X", "select field"),
-			h("Enter", "edit field"),
 			h("Esc", "back"),
 		}
 	case scrTextArea:
