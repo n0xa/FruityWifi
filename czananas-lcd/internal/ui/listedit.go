@@ -15,7 +15,7 @@ type ListEditData struct {
 const LeVisible = 5
 
 const (
-	leListY = barH + 32
+	leListY = barH + 38
 	leRowH  = 17
 )
 
@@ -26,10 +26,10 @@ func ListEdit(t Theme, bar Bar, d ListEditData, scroll int) *image.RGBA {
 	drawBackground(c, t)
 	drawTopBar(c, t, bar)
 
-	text(c, 8, barH+6, truncate(d.Title, 22), t.Palette[4], 2)
+	text(c, 8, barH+4, truncate(d.Title, 22), t.Palette[4], 2)
 	cnt := "(" + itoa(len(d.Items)) + ")"
-	text(c, ScreenW-8-textWidth(cnt, 1), barH+10, cnt, dim(t.Text, 0.5), 1)
-	fillRect(c, 8, leListY-8, ScreenW-16, 1, dim(t.Accent, 0.5))
+	text(c, ScreenW-8-textWidth(cnt, 1), barH+8, cnt, dim(t.Text, 0.5), 1)
+	fillRect(c, 8, leListY-6, ScreenW-16, 1, dim(t.Accent, 0.5))
 
 	if len(d.Items) == 0 {
 		msg := d.Empty

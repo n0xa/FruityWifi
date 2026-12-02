@@ -11,7 +11,7 @@ type PoolEditData struct {
 }
 
 const (
-	peListY = barH + 32
+	peListY = barH + 38
 	peRowH  = 17
 	PeRows  = 5 // visible rows (exported for the caller's scroll math)
 )
@@ -22,10 +22,10 @@ func PoolEdit(t Theme, bar Bar, d PoolEditData, scroll int) *image.RGBA {
 	drawBackground(c, t)
 	drawTopBar(c, t, bar)
 
-	text(c, 8, barH+6, "SSID POOL", t.Palette[3], 2)
+	text(c, 8, barH+4, "SSID POOL", t.Palette[3], 2)
 	cnt := "(" + itoa(len(d.Rows)) + ")"
-	text(c, ScreenW-8-textWidth(cnt, 1), barH+10, cnt, dim(t.Text, 0.5), 1)
-	fillRect(c, 8, peListY-8, ScreenW-16, 1, dim(t.Accent, 0.5))
+	text(c, ScreenW-8-textWidth(cnt, 1), barH+8, cnt, dim(t.Text, 0.5), 1)
+	fillRect(c, 8, peListY-6, ScreenW-16, 1, dim(t.Accent, 0.5))
 
 	if len(d.Rows) == 0 {
 		msg := "POOL EMPTY"

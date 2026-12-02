@@ -53,7 +53,7 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 	drawBackground(c, t)
 	drawTopBar(c, t, bar)
 
-	text(c, 8, barH+5, "SETTINGS", t.Palette[4], 2)
+	text(c, 8, barH+4, "SETTINGS", t.Palette[4], 2)
 
 	// Row models in SetXxx order (the index is the Sel/key contract).
 	apSSID := "< " + truncate(firstNonEmpty(d.SSID, "(unset)"), 14) + " >"
@@ -75,8 +75,10 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 		{"Blacklist MACs", itoa(d.BLMACs) + "  >"},
 	}
 
-	y0 := barH + 26
-	const rowH = 17
+	// The scale-2 title occupies barH+4 .. barH+30, so rows start below it to
+	// keep the first row's highlight band off the heading.
+	y0 := barH + 33
+	const rowH = 16
 	for i := 0; i < SetVisible; i++ {
 		idx := d.Scroll + i
 		if idx >= len(rows) {
@@ -115,8 +117,8 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 
 func setRow(c *image.RGBA, t Theme, y int, seld bool, label, val string) {
 	if seld {
-		fillRect(c, 6, y-2, ScreenW-12, 16, blend(t.BG, t.Accent, 0.26))
-		strokeRect(c, 6, y-2, ScreenW-12, 16, t.Accent)
+		fillRect(c, 6, y-2, ScreenW-12, 15, blend(t.BG, t.Accent, 0.26))
+		strokeRect(c, 6, y-2, ScreenW-12, 15, t.Accent)
 	}
 	lc := dim(t.Text, 0.8)
 	if seld {

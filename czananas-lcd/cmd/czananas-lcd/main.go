@@ -302,6 +302,10 @@ func main() {
 		gateMode = "whitelist"
 	}
 	gateBroadcast := cpStatus.Scope.AllowBroadcast
+	// gateBack is where Esc/confirm returns from the scope screen: -1 means the
+	// fail-closed startup gate (Esc can only exit, never bypass to the menu);
+	// a screen id means it was opened from there (e.g. Settings) and backs out.
+	gateBack := -1
 	if cpOK && !cpStatus.Scope.Configured {
 		screen = scrScopeGate
 	}
@@ -919,7 +923,7 @@ func main() {
 							}
 							gateBroadcast = sc.AllowBroadcast
 						}
-						gateSel, screen = ui.GateMode, scrScopeGate
+						gateSel, gateBack, screen = ui.GateMode, scrSettings, scrScopeGate
 					case ui.SetWhitelistSSID:
 						openScopeList("Whitelist SSIDs", "Whitelist SSID", "no SSIDs whitelisted",
 							trimSSID,
@@ -947,7 +951,12 @@ func main() {
 			case scrScopeGate:
 				switch {
 				case ev.Code == input.KeyEsc:
-					return // can't bypass to the menu; Esc just exits to launcher
+					if gateBack >= 0 {
+						// Opened from a menu (e.g. Settings): back out, no change.
+						screen, setSel, gateBack = gateBack, ui.SetScope, -1
+					} else {
+						return // fail-closed gate: Esc exits to the launcher, no bypass
+					}
 				case up:
 					gateSel = (gateSel + ui.GateRows - 1) % ui.GateRows
 				case down:
@@ -981,7 +990,12 @@ func main() {
 							toast, toastInfo = "SCOPE SET FAILED", false
 						} else {
 							refreshStatus()
-							screen, scroll = scrHome, 0
+							loadScopeCache()
+							if gateBack >= 0 {
+								screen, setSel, gateBack = gateBack, ui.SetScope, -1
+							} else {
+								screen, scroll = scrHome, 0
+							}
 							toast, toastInfo = "SCOPE SAVED", true
 						}
 						toastUntil = time.Now().Add(5 * time.Second)
@@ -1179,9 +1193,10 @@ func main() {
 			draw()
 		case <-poll.C:
 			refreshStatus()
-			// Fail-closed: if the scope is ever unconfigured, force the gate.
+			// Fail-closed: if the scope is ever unconfigured, force the gate
+			// (gateBack = -1 so Esc exits rather than bypassing to the menu).
 			if cpOK && !cpStatus.Scope.Configured && screen != scrScopeGate {
-				screen, gateSel = scrScopeGate, ui.GateMode
+				screen, gateSel, gateBack = scrScopeGate, ui.GateMode, -1
 			}
 			if na := ingest(tailer.Poll()); na != "" {
 				switch screen {
