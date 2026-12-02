@@ -168,13 +168,13 @@ func drawTitle(c *image.RGBA, t Theme, sel int) {
 //
 // mid tiles (0,3,6) on the centre line; paired tiles (1,2 / 4,5) above & below.
 var hexPos = [7][2]int{
-	{34, 74},   // 0 ALERTS   -- mid left
-	{82, 48},   // 1 SCRIPTS  -- top
-	{82, 100},  // 2 SCAN     -- bottom
-	{130, 74},  // 3 FAKEAP   -- mid centre
-	{178, 48},  // 4 STRESS   -- top
-	{178, 100}, // 5 WIDS     -- bottom
-	{226, 74},  // 6 SETTINGS -- mid right
+	{34, 85},   // 0 ALERTS   -- mid left
+	{82, 59},   // 1 SCRIPTS  -- top
+	{82, 111},  // 2 SCAN     -- bottom
+	{130, 85},  // 3 FAKEAP   -- mid centre
+	{178, 59},  // 4 STRESS   -- top
+	{178, 111}, // 5 WIDS     -- bottom
+	{226, 85},  // 6 SETTINGS -- mid right
 }
 
 // homeTileColor gives each of the 7 tiles a distinct accent, reusing the 5-entry
