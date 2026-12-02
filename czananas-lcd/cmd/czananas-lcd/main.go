@@ -42,6 +42,8 @@ const (
 	scrSettings
 	scrListEdit
 	scrPoolEdit
+	scrPortal
+	scrTextArea
 )
 
 // stressTests are the mdk3 tests the Stress screen offers (daemon enforces scope).
@@ -112,6 +114,15 @@ func main() {
 		case "stress":
 			frame = ui.Stress(t, preview, ui.StressData{
 				Sel: 0, Tests: stressTests, ScopeMode: "whitelist", PPS: 50,
+			})
+		case "textarea":
+			tap := ui.NewTextArea("Portal message", "This is a monitored network\noperated for an authorized\nassessment.\n\nContact the operator.")
+			frame = tap.Draw(t, preview, ui.TAText)
+		case "portal":
+			frame = ui.PortalForm(t, preview, ui.PortalFormData{
+				Sel: ui.PfMessage, Title: "Network Access", Heading: "You're connected",
+				Message: "This is a monitored network\noperated for an authorized assessment.",
+				BG:      "#0f1117", FG: "#e6e6e6", Accent: "#3cffb4",
 			})
 		case "pooledit":
 			frame = ui.PoolEdit(t, preview, ui.PoolEditData{Sel: 1, Rows: []ui.FakePoolRow{
@@ -323,6 +334,25 @@ func main() {
 	// SSID Pool editor state (shares faPool with the FakeAP tile).
 	poolSel, poolScroll := 0, 0
 
+	// Portal-page editor state.
+	var pfCfg ctl.Portal
+	pfSel := 0
+	loadPortal := func() {
+		if p, err := cp.PortalGet(); err == nil {
+			pfCfg = p
+		}
+	}
+	// Multi-line text editor (TextArea) state + opener.
+	var ta *ui.TextArea
+	taFocus := ui.TAText
+	var taSave func(string)
+	taBack := scrSettings
+	openTextArea := func(title, initial string, back int, save func(string)) {
+		ta = ui.NewTextArea(title, initial)
+		taFocus, taSave, taBack = ui.TAText, save, back
+		screen = scrTextArea
+	}
+
 	// Stress tile state.
 	var stCfg ctl.Stress
 	stSel := 0
@@ -455,6 +485,17 @@ func main() {
 				poolRows[i] = ui.FakePoolRow{SSID: e.SSID, State: e.State}
 			}
 			frame = ui.PoolEdit(t, bar, ui.PoolEditData{Rows: poolRows, Sel: poolSel}, poolScroll)
+		case scrPortal:
+			frame = ui.PortalForm(t, bar, ui.PortalFormData{
+				Sel: pfSel, Title: pfCfg.Title, Heading: pfCfg.Heading, Message: pfCfg.Message,
+				BG: pfCfg.Theme.BG, FG: pfCfg.Theme.FG, Accent: pfCfg.Theme.Accent,
+			})
+		case scrTextArea:
+			if ta != nil {
+				frame = ta.Draw(t, bar, taFocus)
+			} else {
+				frame = ui.Home(t, selIdx, bar)
+			}
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -857,6 +898,9 @@ func main() {
 					case ui.SetPool:
 						loadFakeap() // refresh faPool
 						poolSel, poolScroll, screen = 0, 0, scrPoolEdit
+					case ui.SetPortal:
+						loadPortal()
+						pfSel, screen = 0, scrPortal
 					case ui.SetScope:
 						if sc, err := cp.ScopeGet(); err == nil {
 							gateMode = sc.Mode
@@ -1040,6 +1084,79 @@ func main() {
 						poolSel--
 					}
 					toast, toastInfo, toastUntil = "SSID BLACKLISTED", true, time.Now().Add(4*time.Second)
+				default:
+					continue
+				}
+			case scrPortal:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen, setSel = scrSettings, ui.SetPortal
+				case up:
+					pfSel = (pfSel + ui.PfRows - 1) % ui.PfRows
+				case down:
+					pfSel = (pfSel + 1) % ui.PfRows
+				case ev.Code == input.KeyEnter:
+					set := func(key string) func(string) {
+						return func(s string) {
+							if p, err := cp.PortalSet(map[string]string{key: s}); err == nil {
+								pfCfg = p
+							}
+						}
+					}
+					switch pfSel {
+					case ui.PfMessage:
+						openTextArea("Portal message", pfCfg.Message, scrPortal, set("message"))
+					case ui.PfTitle:
+						startEdit("Portal title", pfCfg.Title, set("title"))
+					case ui.PfHeading:
+						startEdit("Portal heading", pfCfg.Heading, set("heading"))
+					case ui.PfBG:
+						startEdit("BG colour #hex", pfCfg.Theme.BG, set("bg"))
+					case ui.PfFG:
+						startEdit("FG colour #hex", pfCfg.Theme.FG, set("fg"))
+					case ui.PfAccent:
+						startEdit("Accent #hex", pfCfg.Theme.Accent, set("accent"))
+					}
+				default:
+					continue
+				}
+			case scrTextArea:
+				switch {
+				case ev.Code == input.KeyTab && !ev.Shift: // cycle focus text/Save/Cancel
+					taFocus = (taFocus + 1) % 3
+				case ev.Code == input.KeyTab && ev.Shift: // literal tab into the text
+					if taFocus == ui.TAText {
+						ta.Insert('\t')
+					}
+				case ev.Code == input.KeyEsc:
+					screen = taBack // cancel
+				case taFocus == ui.TASave && ev.Code == input.KeyEnter:
+					if taSave != nil {
+						taSave(ta.Text())
+					}
+					toast, toastInfo, toastUntil = "SAVED", true, time.Now().Add(3*time.Second)
+					screen = taBack
+				case taFocus == ui.TACancel && ev.Code == input.KeyEnter:
+					screen = taBack
+				case taFocus == ui.TAText:
+					switch {
+					case ev.Code == input.KeyEnter:
+						ta.Newline()
+					case ev.Code == input.KeyBksp:
+						ta.Backspace()
+					case ev.Code == input.KeyUp:
+						ta.Up()
+					case ev.Code == input.KeyDown:
+						ta.Down()
+					case ev.Code == input.KeyLeft:
+						ta.Left()
+					case ev.Code == input.KeyRight:
+						ta.Right()
+					default:
+						if r := input.Rune(ev.Code, ev.Shift); r != 0 {
+							ta.Insert(r)
+						}
+					}
 				default:
 					continue
 				}
@@ -1302,6 +1419,21 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 			h("R", "active / removed"),
 			h("B", "blacklist (-> scope)"),
 			h("Esc", "back"),
+		}
+	case scrPortal:
+		return "Portal page keys", []ui.Hint{
+			h("F / X", "select field"),
+			h("Enter", "edit field"),
+			h("Esc", "back"),
+		}
+	case scrTextArea:
+		return "Editor keys", []ui.Hint{
+			h("Tab", "focus text / Save / Cancel"),
+			h("Shift+Tab", "insert a tab"),
+			h("Fn+F/Z/X/C", "move cursor"),
+			h("Enter", "newline / activate"),
+			h("Bksp", "delete"),
+			h("Esc", "cancel"),
 		}
 	default:
 		return "Keys", []ui.Hint{

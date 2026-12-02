@@ -11,6 +11,7 @@ const (
 	SetChannel
 	SetLoud
 	SetPool
+	SetPortal
 	SetScope
 	SetWhitelistSSID
 	SetBlacklistSSID
@@ -66,6 +67,7 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 		{"AP channel", "< " + itoa(d.Channel) + " >"},
 		{"AP loud (KARMA)", "< " + onOffU(d.Loud) + " >"},
 		{"SSID Pool", itoa(d.PoolCount) + "  >"},
+		{"Portal page", "edit  >"},
 		{"Engagement scope", scopeLabel(d.ScopeMode) + "  >"},
 		{"Whitelist SSIDs", itoa(d.WLSSIDs) + "  >"},
 		{"Blacklist SSIDs", itoa(d.BLSSIDs) + "  >"},
