@@ -10,6 +10,7 @@ const (
 	SetSSID
 	SetChannel
 	SetLoud
+	SetPool
 	SetScope
 	SetWhitelistSSID
 	SetBlacklistSSID
@@ -31,6 +32,7 @@ type SettingsData struct {
 	Loud            bool
 	ScopeMode       string // whitelist | blacklist | "" (unset)
 	SSIDFromPool    bool   // primary SSID is pool-derived -> AP SSID row read-only
+	PoolCount       int    // SSID pool size
 	WLSSIDs         int    // scope list sizes
 	BLSSIDs         int
 	WLMACs          int
@@ -63,6 +65,7 @@ func Settings(t Theme, bar Bar, d SettingsData) *image.RGBA {
 		{"AP SSID", apSSID},
 		{"AP channel", "< " + itoa(d.Channel) + " >"},
 		{"AP loud (KARMA)", "< " + onOffU(d.Loud) + " >"},
+		{"SSID Pool", itoa(d.PoolCount) + "  >"},
 		{"Engagement scope", scopeLabel(d.ScopeMode) + "  >"},
 		{"Whitelist SSIDs", itoa(d.WLSSIDs) + "  >"},
 		{"Blacklist SSIDs", itoa(d.BLSSIDs) + "  >"},

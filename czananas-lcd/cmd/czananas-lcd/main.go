@@ -41,6 +41,7 @@ const (
 	scrStress
 	scrSettings
 	scrListEdit
+	scrPoolEdit
 )
 
 // stressTests are the mdk3 tests the Stress screen offers (daemon enforces scope).
@@ -112,6 +113,11 @@ func main() {
 			frame = ui.Stress(t, preview, ui.StressData{
 				Sel: 0, Tests: stressTests, ScopeMode: "whitelist", PPS: 50,
 			})
+		case "pooledit":
+			frame = ui.PoolEdit(t, preview, ui.PoolEditData{Sel: 1, Rows: []ui.FakePoolRow{
+				{SSID: "Free WiFi", State: "active"}, {SSID: "attwifi", State: "active"},
+				{SSID: "xfinitywifi", State: "removed"}, {SSID: "Google Starbucks", State: "active"},
+			}}, 0)
 		case "scan":
 			frame = ui.Scan(t, preview, ui.ScanData{
 				KismetUp: true, Sel: 1, Rate: 42,
@@ -314,6 +320,9 @@ func main() {
 	setSel := 0    // Settings screen row
 	setScroll := 0 // Settings viewport offset
 
+	// SSID Pool editor state (shares faPool with the FakeAP tile).
+	poolSel, poolScroll := 0, 0
+
 	// Stress tile state.
 	var stCfg ctl.Stress
 	stSel := 0
@@ -421,6 +430,7 @@ func main() {
 				Loud:            faCfg.Loud,
 				ScopeMode:       cpStatus.Scope.Mode,
 				SSIDFromPool:    anyActive(faPool),
+				PoolCount:       len(faPool),
 				WLSSIDs:         len(scopeCache.WhitelistSSIDs),
 				BLSSIDs:         len(scopeCache.BlacklistSSIDs),
 				WLMACs:          len(scopeCache.WhitelistMACs),
@@ -439,6 +449,12 @@ func main() {
 			})
 		case scrListEdit:
 			frame = ui.ListEdit(t, bar, leData, leScroll)
+		case scrPoolEdit:
+			poolRows := make([]ui.FakePoolRow, len(faPool))
+			for i, e := range faPool {
+				poolRows[i] = ui.FakePoolRow{SSID: e.SSID, State: e.State}
+			}
+			frame = ui.PoolEdit(t, bar, ui.PoolEditData{Rows: poolRows, Sel: poolSel}, poolScroll)
 		case scrAlerts:
 			frame = ui.Alerts(t, bar, toRows(alerts), scroll)
 		case scrScan:
@@ -838,6 +854,9 @@ func main() {
 								faCfg = c
 							}
 						})
+					case ui.SetPool:
+						loadFakeap() // refresh faPool
+						poolSel, poolScroll, screen = 0, 0, scrPoolEdit
 					case ui.SetScope:
 						if sc, err := cp.ScopeGet(); err == nil {
 							gateMode = sc.Mode
@@ -977,6 +996,50 @@ func main() {
 						refreshStatus()
 						toast, toastInfo, toastUntil = "REMOVED", true, time.Now().Add(3*time.Second)
 					}
+				default:
+					continue
+				}
+			case scrPoolEdit:
+				switch {
+				case ev.Code == input.KeyEsc:
+					screen, setSel = scrSettings, ui.SetPool
+				case up:
+					if poolSel > 0 {
+						poolSel--
+					}
+					if poolSel < poolScroll {
+						poolScroll = poolSel
+					}
+				case down:
+					if poolSel < len(faPool)-1 {
+						poolSel++
+					}
+					if poolSel >= poolScroll+ui.PeRows {
+						poolScroll = poolSel - ui.PeRows + 1
+					}
+				case ev.Code == input.KeyA: // add a pool SSID (free text)
+					startEdit("Add pool SSID", "", func(s string) {
+						if s = strings.TrimSpace(s); s != "" {
+							_ = cp.PoolAdd(s)
+							loadFakeap()
+						}
+					})
+				case ev.Code == input.KeyR && poolSel < len(faPool): // toggle active/removed
+					ns := "removed"
+					if faPool[poolSel].State == "removed" {
+						ns = "active"
+					}
+					_ = cp.PoolSetState(faPool[poolSel].SSID, ns)
+					loadFakeap()
+					toast, toastInfo, toastUntil = "POOL "+strings.ToUpper(ns), true, time.Now().Add(3*time.Second)
+				case ev.Code == input.KeyB && poolSel < len(faPool): // blacklist (pool -> scope)
+					_ = cp.PoolBlacklist(faPool[poolSel].SSID)
+					loadFakeap()
+					loadScopeCache()
+					if poolSel >= len(faPool) && poolSel > 0 {
+						poolSel--
+					}
+					toast, toastInfo, toastUntil = "SSID BLACKLISTED", true, time.Now().Add(4*time.Second)
 				default:
 					continue
 				}
@@ -1230,6 +1293,14 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 		return "Stress keys", []ui.Hint{
 			h("F / X", "select mdk3 test"),
 			h("S", "fire / stop (live RF!)"),
+			h("Esc", "back"),
+		}
+	case scrPoolEdit:
+		return "SSID Pool keys", []ui.Hint{
+			h("F / X", "select SSID"),
+			h("A", "add SSID"),
+			h("R", "active / removed"),
+			h("B", "blacklist (-> scope)"),
 			h("Esc", "back"),
 		}
 	default:
