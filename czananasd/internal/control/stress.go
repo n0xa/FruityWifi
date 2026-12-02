@@ -141,14 +141,15 @@ func (c *Controller) buildStressArgv(test string) ([]string, error) {
 				return nil, err
 			}
 		}
-	case "a", "m": // Single-AP DoS -- target one BSSID, whitelist-only.
-		if scope.Mode != "whitelist" {
-			return nil, fmt.Errorf("%s targets a specific AP; use whitelist mode with the AP BSSID", stressNames[test])
+	case "a", "m": // Single-AP DoS -- one precise BSSID from the MAC whitelist, in
+		// EITHER mode. Exactly one entry so the operator deliberately picks a single
+		// AP (e.g. flagged with W on the scan screen), never a whole list. The lone
+		// whitelisted target IS the authorization, so this is a targeted gate, not
+		// broadcast -- it works under a blacklist engagement too.
+		if len(scope.WhitelistMACs) != 1 {
+			return nil, fmt.Errorf("%s targets one AP: put exactly one BSSID in the MAC whitelist (W on the scan screen)", stressNames[test])
 		}
-		if len(scope.WhitelistMACs) == 0 {
-			return nil, fmt.Errorf("%s needs the target AP BSSID in the MAC whitelist", stressNames[test])
-		}
-		if err := gate("broadcast"); err != nil {
+		if err := gate("targeted"); err != nil {
 			return nil, err
 		}
 		bssid := scope.WhitelistMACs[0]
@@ -157,20 +158,19 @@ func (c *Controller) buildStressArgv(test string) ([]string, error) {
 		} else {
 			argv = append(argv, "-t", bssid)
 		}
-	case "p": // Probe / ESSID bruteforce -- recon, whitelist target(s).
-		if scope.Mode != "whitelist" {
-			return nil, errors.New("probe needs a whitelist target (AP BSSID and/or SSID list)")
-		}
-		if len(scope.WhitelistMACs) == 0 && len(scope.WhitelistSSIDs) == 0 {
-			return nil, errors.New("probe needs an AP BSSID or SSID in the whitelist")
+	case "p": // Probe / ESSID bruteforce -- one precise target (a BSSID or an SSID)
+		// from the whitelist, in either mode. Exactly one entry total keeps it a
+		// single deliberate target rather than a sweep.
+		nMAC, nSSID := len(scope.WhitelistMACs), len(scope.WhitelistSSIDs)
+		if nMAC+nSSID != 1 {
+			return nil, errors.New("probe targets one AP: whitelist exactly one BSSID or SSID (w/W on the scan screen)")
 		}
 		if err := gate("targeted"); err != nil {
 			return nil, err
 		}
-		if len(scope.WhitelistMACs) > 0 {
+		if nMAC == 1 {
 			argv = append(argv, "-t", scope.WhitelistMACs[0])
-		}
-		if len(scope.WhitelistSSIDs) > 0 {
+		} else {
 			f := filepath.Join(dir, "targets-ssid.list")
 			if err := writeListFile(f, scope.WhitelistSSIDs); err != nil {
 				return nil, err

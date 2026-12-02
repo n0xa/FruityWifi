@@ -73,6 +73,63 @@ func TestBuildStressArgv_BeaconWhitelistEmpty(t *testing.T) {
 	}
 }
 
+func TestBuildStressArgv_SingleTargetBlacklist(t *testing.T) {
+	// a/m target one AP: the lone whitelisted BSSID is used even under a blacklist
+	// engagement, without allow_broadcast (the single entry is the authorization).
+	for _, tc := range []struct{ test, flag string }{{"a", "-a"}, {"m", "-t"}} {
+		c := newStressCtl(t, proto.Scope{
+			Mode: "blacklist", AllowBroadcast: false,
+			WhitelistMACs: []string{"aa:bb:cc:dd:ee:01"},
+		})
+		argv, err := c.buildStressArgv(tc.test)
+		if err != nil {
+			t.Fatalf("%s/blacklist/1-MAC: unexpected err: %v", tc.test, err)
+		}
+		if got, want := strings.Join(argv, " "), "wlan1 "+tc.test+" "+tc.flag+" aa:bb:cc:dd:ee:01"; got != want {
+			t.Fatalf("%s argv = %q, want %q", tc.test, got, want)
+		}
+	}
+}
+
+func TestBuildStressArgv_SingleTargetRequiresExactlyOne(t *testing.T) {
+	// Zero or many whitelisted BSSIDs -> refused: the target must be unambiguous.
+	for _, macs := range [][]string{
+		{},
+		{"aa:bb:cc:dd:ee:01", "aa:bb:cc:dd:ee:02"},
+	} {
+		c := newStressCtl(t, proto.Scope{Mode: "whitelist", AllowBroadcast: true, WhitelistMACs: macs})
+		if _, err := c.buildStressArgv("a"); err == nil {
+			t.Fatalf("auth DoS with %d whitelisted MACs should be refused", len(macs))
+		}
+	}
+}
+
+func TestBuildStressArgv_ProbeBlacklistOneSSID(t *testing.T) {
+	// Probe with exactly one whitelisted SSID (and no MAC) uses -f, under blacklist.
+	c := newStressCtl(t, proto.Scope{
+		Mode: "blacklist", AllowBroadcast: false,
+		WhitelistSSIDs: []string{"CorpNet-Guest"},
+	})
+	argv, err := c.buildStressArgv("p")
+	if err != nil {
+		t.Fatalf("probe/blacklist/1-SSID: unexpected err: %v", err)
+	}
+	if joined := strings.Join(argv, " "); !strings.Contains(joined, "-f ") {
+		t.Fatalf("probe argv = %q, want a -f target file", joined)
+	}
+}
+
+func TestBuildStressArgv_ProbeRejectsMultiple(t *testing.T) {
+	// One MAC + one SSID = two entries -> ambiguous, refused.
+	c := newStressCtl(t, proto.Scope{
+		Mode: "whitelist", AllowBroadcast: true,
+		WhitelistMACs: []string{"aa:bb:cc:dd:ee:01"}, WhitelistSSIDs: []string{"CorpNet"},
+	})
+	if _, err := c.buildStressArgv("p"); err == nil {
+		t.Fatal("probe with two whitelist entries should be refused")
+	}
+}
+
 func TestBuildStressArgv_DeauthBlacklistSpareList(t *testing.T) {
 	// Deauth amok under blacklist writes the blacklist MACs as a -w spare list.
 	c := newStressCtl(t, proto.Scope{
