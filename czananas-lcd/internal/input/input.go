@@ -52,6 +52,7 @@ const (
 
 	keyLeftShift  = 42
 	keyRightShift = 54
+	keySym        = 383 // the CZ "sym" modifier emits this; it carries no char
 )
 
 // Event is a key press or auto-repeat (releases are dropped). Shift reflects
@@ -104,6 +105,9 @@ func (r *Reader) Events(keylog func(code uint16)) <-chan Event {
 				shift = val != 0 // down/repeat = held, release = up
 				continue
 			}
+			if code == keySym {
+				continue // modifier only; the symbol comes on the next key
+			}
 			if val == 0 { // release
 				continue
 			}
@@ -118,11 +122,15 @@ func (r *Reader) Events(keylog func(code uint16)) <-chan Event {
 
 // US-layout keycode -> rune, base and shifted. Printable keys only; everything
 // else (arrows, Esc, Enter, Bksp, Fn layer) returns 0 from Rune.
+// baseMap is the CZ base layer: numbers, letters, space. The CZ has NO dedicated
+// punctuation keys -- punctuation is the Sym layer (symCodes) -- so the US punct
+// codes (26,27,39,40,41,43,51,52,53) are deliberately absent: the only thing that
+// emits them here is Sym+number, which should therefore produce nothing.
 var baseMap = map[uint16]rune{
-	2: '1', 3: '2', 4: '3', 5: '4', 6: '5', 7: '6', 8: '7', 9: '8', 10: '9', 11: '0', 12: '-', 13: '=',
-	16: 'q', 17: 'w', 18: 'e', 19: 'r', 20: 't', 21: 'y', 22: 'u', 23: 'i', 24: 'o', 25: 'p', 26: '[', 27: ']',
-	30: 'a', 31: 's', 32: 'd', 33: 'f', 34: 'g', 35: 'h', 36: 'j', 37: 'k', 38: 'l', 39: ';', 40: '\'', 41: '`', 43: '\\',
-	44: 'z', 45: 'x', 46: 'c', 47: 'v', 48: 'b', 49: 'n', 50: 'm', 51: ',', 52: '.', 53: '/', 57: ' ',
+	2: '1', 3: '2', 4: '3', 5: '4', 6: '5', 7: '6', 8: '7', 9: '8', 10: '9', 11: '0',
+	16: 'q', 17: 'w', 18: 'e', 19: 'r', 20: 't', 21: 'y', 22: 'u', 23: 'i', 24: 'o', 25: 'p',
+	30: 'a', 31: 's', 32: 'd', 33: 'f', 34: 'g', 35: 'h', 36: 'j', 37: 'k', 38: 'l',
+	44: 'z', 45: 'x', 46: 'c', 47: 'v', 48: 'b', 49: 'n', 50: 'm', 57: ' ',
 }
 
 var shiftMap = map[uint16]rune{
@@ -132,17 +140,18 @@ var shiftMap = map[uint16]rune{
 	44: 'Z', 45: 'X', 46: 'C', 47: 'V', 48: 'B', 49: 'N', 50: 'M', 51: '<', 52: '>', 53: '?', 57: ' ',
 }
 
-// symCodes is the Cardputer Zero's Sym-layer table: the tca8418 firmware emits
-// these custom codes for Sym+<key> symbol chords (NOT the standard shifted
-// keycodes), so they must be translated directly. Ported from conzeil's lcd
-// input layer / APPLaunch's keymap (verified on-device: Sym+R->196->'-',
-// Sym+T->197->'/'). Without this, symbols like ':' (needed for MACs) and
-// '<>/="' (needed for raw-HTML editing) never resolve.
+// symCodes is THIS Cardputer Zero's Sym-layer table, captured on-device: Sym +
+// a letter key emits a unique code (55, 69..93; no shift) that maps to the symbol
+// printed on that key. These do NOT collide with the base alnum codes (2..53),
+// so resolving them first is unambiguous. Without this, ':' (MACs) and '<>/="'
+// (raw-HTML editing) never resolve. (Sym + a number emits a stray base-punct code
+// instead -- see the trimmed baseMap below -- so it now yields nothing, not a
+// wrong symbol.)
 var symCodes = map[uint16]rune{
-	183: '!', 184: '@', 185: '#', 186: '$', 187: '%', 188: '^', 189: '&', 190: '*',
-	191: '(', 192: ')', 193: '~', 194: '`', 195: '+', 196: '-', 197: '/', 198: '\\',
-	199: '{', 200: '}', 201: '[', 202: ']', 209: '=', 210: ':', 211: ';', 212: '_',
-	213: '?', 214: '<', 215: '>', 216: '\'', 217: '"', 231: ',', 232: '.', 233: '|',
+	55: '~', 69: '`', 70: '_', 71: '-', 72: '+', 73: '=', // Q W E R T Y
+	74: '[', 75: ']', 76: '{', 77: '}', // U I O P
+	79: ';', 80: ':', 81: '\'', 82: '"', 83: '<', 85: '>', 86: '\\', 89: '|', // A S D G H J K L
+	90: ',', 91: '.', 92: '/', 93: '?', // V B N M
 }
 
 // Rune maps a keycode (+ shift) to its printable character, or 0 if the key is

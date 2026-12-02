@@ -199,7 +199,7 @@ func (a *TextArea) Draw(t Theme, bar Bar, focus int) *image.RGBA {
 	drawTAButton(c, t, ScreenW-120, by, "SAVE", focus == TASave, rgb(0x3cffb4))
 	drawTAButton(c, t, ScreenW-58, by, "CANCEL", focus == TACancel, rgb(0xff6b5a))
 
-	text(c, 8, ScreenH-10, "Tab focus  h keys", dim(t.Text, 0.5), 1)
+	text(c, 8, ScreenH-10, "Tab focus  ShTab=tab", dim(t.Text, 0.5), 1)
 	return c
 }
 

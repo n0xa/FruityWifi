@@ -612,7 +612,8 @@ func main() {
 				draw()
 				continue
 			}
-			if ev.Code == input.KeyH {
+			// 'h' opens help -- except in the text editor, where it's a letter.
+			if ev.Code == input.KeyH && screen != scrTextArea {
 				helpOpen = true
 				draw()
 				continue
