@@ -15,8 +15,8 @@ const (
 	ScreenW = 320
 	ScreenH = 170
 	barH    = 30
-	cellW   = 70
-	cellH   = 61
+	cellW   = 60
+	cellH   = 52
 )
 
 // Bar is the live status shown in the top bar.
@@ -168,13 +168,13 @@ func drawTitle(c *image.RGBA, t Theme, sel int) {
 //
 // mid tiles (0,3,6) on the centre line; paired tiles (1,2 / 4,5) above & below.
 var hexPos = [7][2]int{
-	{13, 74},   // 0 ALERTS   -- mid left
-	{69, 44},   // 1 SCRIPTS  -- top
-	{69, 104},  // 2 SCAN     -- bottom
-	{125, 74},  // 3 FAKEAP   -- mid centre
-	{181, 44},  // 4 STRESS   -- top
-	{181, 104}, // 5 WIDS     -- bottom
-	{237, 74},  // 6 SETTINGS -- mid right
+	{34, 74},   // 0 ALERTS   -- mid left
+	{82, 48},   // 1 SCRIPTS  -- top
+	{82, 100},  // 2 SCAN     -- bottom
+	{130, 74},  // 3 FAKEAP   -- mid centre
+	{178, 48},  // 4 STRESS   -- top
+	{178, 100}, // 5 WIDS     -- bottom
+	{226, 74},  // 6 SETTINGS -- mid right
 }
 
 // homeTileColor gives each of the 7 tiles a distinct accent, reusing the 5-entry
@@ -208,7 +208,7 @@ func drawHexes(c *image.RGBA, t Theme, sel int) {
 			} else {
 				drawHex(c, ox, oy, 3, dim(col, 0.6))
 			}
-			drawIcon(c, i, ox+cellW/2, oy+cellH/2, 15, ink)
+			drawIcon(c, i, ox+cellW/2, oy+cellH/2, 13, ink)
 		}
 	}
 }
