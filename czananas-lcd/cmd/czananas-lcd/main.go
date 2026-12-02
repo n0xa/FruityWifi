@@ -112,6 +112,15 @@ func main() {
 			frame = ui.Stress(t, preview, ui.StressData{
 				Sel: 0, Tests: stressTests, ScopeMode: "whitelist", PPS: 50,
 			})
+		case "scan":
+			frame = ui.Scan(t, preview, ui.ScanData{
+				KismetUp: true, Sel: 1, Rate: 42,
+				APs: []ui.APRow{
+					{SSID: "CorpNet", BSSID: "aa:bb:cc:dd:ee:01", Sig: -42, Channel: 6},
+					{SSID: "Guest-WiFi", BSSID: "aa:bb:cc:dd:ee:02", Sig: -58, Channel: 11},
+					{SSID: "", BSSID: "aa:bb:cc:dd:ee:03", Sig: -71, Channel: 1},
+				},
+			}, 0, ui.ScanAPs, 0)
 		case "entry":
 			frame = ui.FakeAP(t, preview, ui.FakeAPData{
 				Running: true, SSID: "Free WiFi", Channel: 6, Loud: true, Presentation: "open",
@@ -197,6 +206,7 @@ func main() {
 	screen := scrHome
 	scroll := 0
 	scanView := ui.ScanAPs
+	scanSel := 0 // selected AP/DEV row for quick-flag keys
 	hideLoc := false
 	var toast string
 	var toastInfo bool
@@ -224,6 +234,55 @@ func main() {
 		}
 	}
 	loadScopeCache()
+
+	// flagScope adds a scan-selected SSID/MAC to one of the scope's four lists
+	// (the b/w/B/W quick-flag keys). Returns the toast to show. isMAC picks the
+	// MAC lists + validation; white picks whitelist vs blacklist.
+	flagScope := func(value string, isMAC, white bool) string {
+		v := strings.TrimSpace(value)
+		if isMAC {
+			v = normMAC(value)
+		}
+		if v == "" {
+			return "NO TARGET ON THIS ROW"
+		}
+		sc, err := cp.ScopeGet()
+		if err != nil {
+			return "SCOPE READ FAILED"
+		}
+		add := func(l []string) ([]string, bool) {
+			for _, x := range l {
+				if x == v {
+					return l, false
+				}
+			}
+			return append(l, v), true
+		}
+		var changed bool
+		var label string
+		switch {
+		case isMAC && white:
+			sc.WhitelistMACs, changed = add(sc.WhitelistMACs)
+			label = "WL MAC"
+		case isMAC && !white:
+			sc.BlacklistMACs, changed = add(sc.BlacklistMACs)
+			label = "BL MAC"
+		case !isMAC && white:
+			sc.WhitelistSSIDs, changed = add(sc.WhitelistSSIDs)
+			label = "WL SSID"
+		default:
+			sc.BlacklistSSIDs, changed = add(sc.BlacklistSSIDs)
+			label = "BL SSID"
+		}
+		if !changed {
+			return v + " already listed"
+		}
+		if err := cp.ScopeSet(sc); err != nil {
+			return "SCOPE SAVE FAILED"
+		}
+		loadScopeCache()
+		return label + " + " + truncateStr(v, 16)
+	}
 
 	// Scope gate: fail-closed until a policy is set here (§5.2). Seed the editor
 	// from whatever scope exists, then force the gate when unconfigured.
@@ -385,6 +444,7 @@ func main() {
 		case scrScan:
 			sweep := math.Mod(float64(time.Now().UnixNano())/1e9*1.4, 2*math.Pi)
 			sd := ui.ScanData{
+				Sel:        scanSel,
 				APs:        apRows(devices),
 				Devices:    devRows(devices),
 				Rate:       pkt.Rate,
@@ -512,13 +572,61 @@ func main() {
 				case ev.Code == input.KeyEsc:
 					screen = scrHome
 				case up:
-					scroll = maxInt(0, scroll-1)
+					if scanView == ui.ScanAPs || scanView == ui.ScanDevices {
+						if scanSel > 0 {
+							scanSel--
+						}
+						if scanSel < scroll {
+							scroll = scanSel
+						}
+					} else {
+						scroll = maxInt(0, scroll-1)
+					}
 				case down:
-					scroll++
+					if scanView == ui.ScanAPs || scanView == ui.ScanDevices {
+						if n := scanRowCount(scanView, devices); scanSel < n-1 {
+							scanSel++
+						}
+						if scanSel >= scroll+ui.ScanRows {
+							scroll = scanSel - ui.ScanRows + 1
+						}
+					} else {
+						scroll++
+					}
 				case left:
-					scanView, scroll = (scanView+ui.ScanViews-1)%ui.ScanViews, 0
+					scanView, scroll, scanSel = (scanView+ui.ScanViews-1)%ui.ScanViews, 0, 0
 				case right:
-					scanView, scroll = (scanView+1)%ui.ScanViews, 0
+					scanView, scroll, scanSel = (scanView+1)%ui.ScanViews, 0, 0
+				case ev.Code == input.KeyW || ev.Code == input.KeyB:
+					// Quick-flag the selected row into the scope: w/b = SSID
+					// whitelist/blacklist, W/B (shift) = MAC whitelist/blacklist.
+					if scanView != ui.ScanAPs && scanView != ui.ScanDevices {
+						continue
+					}
+					white := ev.Code == input.KeyW
+					isMAC := ev.Shift
+					msg := ""
+					if scanView == ui.ScanAPs {
+						if rows := apRows(devices); scanSel < len(rows) {
+							r := rows[scanSel]
+							if isMAC {
+								msg = flagScope(r.BSSID, true, white)
+							} else {
+								msg = flagScope(r.SSID, false, white)
+							}
+						}
+					} else { // DEV: MACs only (shift); SSIDs live on the APs tab
+						if rows := devRows(devices); scanSel < len(rows) {
+							if isMAC {
+								msg = flagScope(rows[scanSel].MAC, true, white)
+							} else {
+								msg = "shift+W/B flags a MAC here"
+							}
+						}
+					}
+					if msg != "" {
+						toast, toastInfo, toastUntil = msg, true, time.Now().Add(4*time.Second)
+					}
 				case ev.Code == input.KeyS: // start/stop the scan capture (via czananasd)
 					if kismetUp() {
 						go cp.ModeStop("scan")
@@ -890,7 +998,7 @@ func main() {
 						} else {
 							scanView = ui.ScanAPs
 						}
-						screen, scroll = scrScan, 0
+						screen, scroll, scanSel = scrScan, 0, 0
 					case 3: // FAKEAP
 						loadFakeap()
 						screen, scroll, faSel = scrFakeAP, 0, 0
@@ -1000,6 +1108,25 @@ func boolStr(b bool) string {
 	return "0"
 }
 
+// truncateStr caps a string for a toast label.
+func truncateStr(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n]
+}
+
+// scanRowCount is the number of selectable rows in the current scan view.
+func scanRowCount(view int, devices map[string]feed.Device) int {
+	switch view {
+	case ui.ScanAPs:
+		return len(apRows(devices))
+	case ui.ScanDevices:
+		return len(devRows(devices))
+	}
+	return 0
+}
+
 // trimSSID / normMAC validate a list-editor entry (return "" to reject).
 func trimSSID(s string) string { return strings.TrimSpace(s) }
 
@@ -1074,8 +1201,11 @@ func helpFor(screen int, fakeapRunning bool) (string, []ui.Hint) {
 		}
 	case scrScan:
 		return "Scan keys", []ui.Hint{
+			h("Z / C", "switch tab"),
+			h("F / X", "select row"),
+			h("w / b", "SSID -> white / black"),
+			h("W / B", "MAC -> white / black"),
 			h("S", "start / stop scan"),
-			h("F / X", "scroll list"),
 			h("Esc", "back"),
 		}
 	case scrAlerts:

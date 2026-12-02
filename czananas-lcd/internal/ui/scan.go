@@ -19,6 +19,9 @@ const (
 
 var scanTabs = [ScanViews]string{"APs", "DEV", "PKT", "WAR", "WIG"}
 
+// ScanRows is the visible row count of the APs/DEV lists (for caller scroll math).
+const ScanRows = alRows
+
 // APRow is one access point (APs view), sourced from Kismet.
 type APRow struct {
 	SSID    string
@@ -45,6 +48,7 @@ type PktChanRow struct {
 
 // ScanData bundles everything the Scan screen can show.
 type ScanData struct {
+	Sel      int // selected row in the APs / DEV list (for quick-flag keys)
 	APs      []APRow
 	Devices  []DevRow
 	Rate     int // pkts/sec
@@ -320,7 +324,11 @@ func drawAPView(c *image.RGBA, t Theme, d ScanData, scroll int) {
 	}
 	scroll = clampScroll(scroll, len(rows))
 	for i := 0; i < alRows && scroll+i < len(rows); i++ {
-		drawAPRow(c, t, alListY+i*alRowH, rows[scroll+i])
+		y := alListY + i*alRowH
+		if scroll+i == d.Sel {
+			fillRect(c, 4, y-2, ScreenW-8, alRowH-2, blend(t.BG, t.Accent, 0.22))
+		}
+		drawAPRow(c, t, y, rows[scroll+i])
 	}
 	drawScrollbar(c, t, len(rows), scroll)
 }
@@ -336,7 +344,11 @@ func drawDevView(c *image.RGBA, t Theme, d ScanData, scroll int) {
 	}
 	scroll = clampScroll(scroll, len(d.Devices))
 	for i := 0; i < alRows && scroll+i < len(d.Devices); i++ {
-		drawDevRow(c, t, alListY+i*alRowH, d.Devices[scroll+i])
+		y := alListY + i*alRowH
+		if scroll+i == d.Sel {
+			fillRect(c, 4, y-2, ScreenW-8, alRowH-2, blend(t.BG, t.Accent, 0.22))
+		}
+		drawDevRow(c, t, y, d.Devices[scroll+i])
 	}
 	drawScrollbar(c, t, len(d.Devices), scroll)
 }

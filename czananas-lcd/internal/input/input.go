@@ -26,6 +26,7 @@ const (
 	KeyEsc   = 1
 	KeyBksp  = 14
 	KeyTab   = 15
+	KeyW     = 17
 	KeyR     = 19
 	KeyT     = 20
 	KeyU     = 22
